@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `ask` ranks "Merge branch 'main' into …" sync commits after real evidence
+- File stats (commit count, top authors) are no longer capped at 200 commits, so long-lived files show their true history
+- Thinking models (qwen3, deepseek-r1 and others) no longer leak their `<think>` block into the explanation
+- A misspelled `llm.provider` is reported by `doctor`, `init` and `why` instead of silently falling back to auto-detect
+- OpenAI-compatible servers on another machine (LM Studio or llama.cpp on your LAN) are picked up without an API key; `ANTHROPIC_BASE_URL` is honoured
+- Empty model replies are no longer cached
+- `loreline mcp` and `loreline serve` pick up new commits without a restart; MCP tools are marked read-only
+- Fixed: friendly errors for empty repos and uncommitted lines; file history and "created" follow renames
 - PR discussions skip comments from CI and coverage bots (Codecov, Coveralls, `[bot]` accounts), so the human review comments show first
 - README: a real example from psf/requests instead of a made-up one
 
