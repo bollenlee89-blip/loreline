@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 
@@ -27,6 +28,32 @@ class LLM:
 
     def complete(self, system: str, prompt: str) -> str:  # pragma: no cover
         raise LLMError("no LLM configured")
+
+
+_THINK = re.compile(r"<(think|thinking|reasoning)>.*?</\1>", re.S | re.I)
+
+
+def clean(text: str) -> str:
+    """Drop the reasoning block that thinking models (qwen3, deepseek-r1, gpt-oss...) put before the answer."""
+    text = _THINK.sub("", text or "")
+    # A reply cut off mid-thought has an opening tag and no closing one: nothing after it is an answer.
+    text = re.split(r"<(?:think|thinking|reasoning)>", text, maxsplit=1, flags=re.I)[0]
+    return text.strip()
+
+
+class Misconfigured(LLM):
+    """A provider name loreline doesn't know: say so on use instead of silently guessing."""
+
+    def __init__(self, provider: str):
+        self.name = provider
+        self.error = (f"unknown LLM provider {provider!r}. Use one of: ollama, openai (or lmstudio, llamacpp, "
+                      "vllm), anthropic, none, auto")
+
+    def available(self) -> bool:
+        return True
+
+    def complete(self, system: str, prompt: str) -> str:
+        raise LLMError(self.error)
 
 
 def _post(url: str, payload: dict, headers: dict, timeout: float) -> dict:
@@ -69,7 +96,7 @@ class Ollama(LLM):
             "model": self.model, "stream": False, "options": {"temperature": self.temperature},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         }, {}, self.timeout)
-        return data.get("message", {}).get("content", "").strip()
+        return clean(data.get("message", {}).get("content", ""))
 
 
 class OpenAICompat(LLM):
@@ -83,7 +110,8 @@ class OpenAICompat(LLM):
         self.timeout = timeout
 
     def available(self) -> bool:
-        return bool(self.api_key) or "localhost" in self.base_url or "127.0.0.1" in self.base_url
+        # A key, or any endpoint other than OpenAI's own (LM Studio or llama.cpp on this or another machine).
+        return bool(self.api_key) or not self.base_url.startswith("https://api.openai.com")
 
     def complete(self, system: str, prompt: str) -> str:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
@@ -92,8 +120,8 @@ class OpenAICompat(LLM):
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         }, headers, self.timeout)
         try:
-            return data["choices"][0]["message"]["content"].strip()
-        except (KeyError, IndexError) as exc:
+            return clean(data["choices"][0]["message"]["content"])
+        except (KeyError, IndexError, TypeError) as exc:
             raise LLMError(f"unexpected response: {str(data)[:300]}") from exc
 
 
@@ -101,7 +129,7 @@ class Anthropic(LLM):
     name = "anthropic"
 
     def __init__(self, model: str, base_url: str, api_key: str, temperature: float, timeout: float):
-        self.base_url = (base_url or "https://api.anthropic.com").rstrip("/")
+        self.base_url = (base_url or os.environ.get("ANTHROPIC_BASE_URL") or "https://api.anthropic.com").rstrip("/")
         self.api_key = api_key or os.environ.get("ANTHROPIC_API_KEY", "")
         self.model = model or "claude-sonnet-5-5"
         self.temperature = temperature
@@ -115,7 +143,7 @@ class Anthropic(LLM):
             "model": self.model, "max_tokens": 1500, "temperature": self.temperature, "system": system,
             "messages": [{"role": "user", "content": prompt}],
         }, {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"}, self.timeout)
-        return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
+        return clean("".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"))
 
 
 def from_config(cfg: dict) -> LLM:
@@ -131,6 +159,8 @@ def from_config(cfg: dict) -> LLM:
         return OpenAICompat(model, base, key, temp, timeout)
     if provider in ("anthropic", "claude"):
         return Anthropic(model, base, key, temp, timeout)
+    if provider != "auto":
+        return Misconfigured(provider)
     # auto: prefer local, then hosted keys from the environment.
     local = Ollama(model, base, temp, timeout)
     if local.available():

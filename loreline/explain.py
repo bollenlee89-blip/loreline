@@ -113,8 +113,8 @@ class Explainer:
             if s and s not in shas:
                 shas.append(s)
         commits = [c for c in (self.commit_card(s) for s in shas[: depth + 1]) if c]
-        file_commits = self.store.commits_for_path(path, 200)
-        followed = gitutil.file_history(root, path, 200)
+        file_commits = self.store.commits_for_path(path, 100_000)
+        followed = gitutil.file_history(root, path, None)
         if len(followed) > len(file_commits):  # renamed file: the index only knows its current name
             file_commits = [r for r in (self.repo.ensure_commit(s) for s in followed) if r]
         created_sha = gitutil.creation_commit(root, path)
@@ -188,6 +188,8 @@ class Explainer:
             answer = llm.complete(SYSTEM_WHY, evidence + "\n\nQuestion: Why does this code exist?")
         except LLMError as exc:
             return f"(LLM unavailable: {exc})"
+        if not answer:  # don't cache an empty reply; the next run may do better
+            return f"({llm.name}/{llm.model} returned an empty answer; the evidence below is still complete)"
         self.store.db.execute("INSERT OR REPLACE INTO explain_cache VALUES (?,?,?,?)",
                               (key, answer, f"{llm.name}/{llm.model}", dt.datetime.now(dt.timezone.utc).isoformat()))
         self.store.commit()

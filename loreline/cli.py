@@ -50,7 +50,8 @@ def cmd_init(args) -> int:
     if repo.github and not repo.github.token:
         print(render.dim("  · GitHub repo detected. Set GITHUB_TOKEN (or `gh auth login`) to pull PR discussions too."))
     llm = repo.llm
-    print(f"  ✓ LLM: {llm.name}/{llm.model}" if llm.available() else
+    print(f"  ! LLM: {llm.error}" if getattr(llm, "error", None) else
+          f"  ✓ LLM: {llm.name}/{llm.model}" if llm.available() else
           render.dim("  · No LLM found — loreline will show raw evidence. Run `ollama serve` or set an API key for prose."))
     print("\nTry:\n  loreline why <file>:<line>\n  loreline ask \"why do we ...?\"\n  loreline serve")
     return 0
@@ -193,9 +194,12 @@ def cmd_doctor(args) -> int:
     else:
         print(f"{no} github      no GitHub remote (fine — loreline works on any git repo)")
     llm = repo.llm
-    print(f"{ok if llm.available() else no} llm         " + (f"{llm.name}/{llm.model}" if llm.available() else
-          "none — evidence only. Options: `ollama serve`, ANTHROPIC_API_KEY, OPENAI_API_KEY, or "
-          "`loreline config set llm.provider openai` + llm.base_url for LM Studio/llama.cpp/vLLM"))
+    if getattr(llm, "error", None):
+        print(f"{no} llm         {llm.error}")
+    else:
+        print(f"{ok if llm.available() else no} llm         " + (f"{llm.name}/{llm.model}" if llm.available() else
+              "none — evidence only. Options: `ollama serve`, ANTHROPIC_API_KEY, OPENAI_API_KEY, or "
+              "`loreline config set llm.provider openai` + llm.base_url for LM Studio/llama.cpp/vLLM"))
     from .watch import HOOKS, MARKER, hooks_dir
     installed = [h for h in HOOKS if os.path.exists(os.path.join(hooks_dir(repo), h))
                  and MARKER in open(os.path.join(hooks_dir(repo), h), encoding="utf-8").read()]

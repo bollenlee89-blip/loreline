@@ -55,6 +55,9 @@ def data_dir(git_dir: str) -> str:
     return d
 
 
+_SYNC_MERGE = re.compile(r"^Merge (?:branch|remote-tracking branch|tag|commit) ")
+
+
 class Store:
     def __init__(self, path: str):
         self.path = path
@@ -177,13 +180,16 @@ class Store:
         terms = [t for t in terms if t.lower() not in stop] or terms
         fts_q = " OR ".join('"' + t.replace('"', "") + '"' for t in terms)
         try:
-            return self.db.execute(
+            rows = self.db.execute(
                 "SELECT kind, ref, title, snippet(docs, 3, '[', ']', ' … ', 24) AS snip, bm25(docs, 0, 0, 3.0, 1.0) AS score "
                 "FROM docs WHERE docs MATCH ? ORDER BY score LIMIT ?",
-                (fts_q, limit),
+                (fts_q, limit * 3),
             ).fetchall()
         except sqlite3.OperationalError:
             return []
+        # "Merge branch 'main' into feature" says nothing about why: rank sync merges after real evidence.
+        rows.sort(key=lambda r: bool(r["kind"] == "commit" and _SYNC_MERGE.match(r["title"] or "")))
+        return rows[:limit]
 
     def stats(self) -> dict:
         q = lambda sql: self.db.execute(sql).fetchone()[0]  # noqa: E731
