@@ -6,9 +6,10 @@ import tempfile
 import threading
 import unittest
 import urllib.request
-from http.server import HTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from loreline import cli, gitutil
+from loreline import llm as llm_mod
 from loreline.chat import import_chat
 from loreline.explain import Explainer
 from loreline.github import GitHub, is_bot, linked_issues
@@ -270,6 +271,15 @@ class TestEdgeCases(unittest.TestCase):
         self.assertEqual(f["created"]["subject"], "Create old")
         self.assertEqual(f["commits"], 3)
 
+    def test_ask_ranks_sync_merges_last(self):
+        sh(self.root, "commit", "-q", "--allow-empty", "-m", "Add retry for flaky uploads\n\nS3 drops some PUTs.")
+        for i in range(3):
+            sh(self.root, "commit", "-q", "--allow-empty", "-m", f"Merge branch 'main' into retry-uploads-{i}")
+        repo = Repo(self.root, offline=True, quiet=True)
+        repo.index()
+        hits = repo.store.search("retry uploads", 2)
+        self.assertEqual(hits[0]["title"], "Add retry for flaky uploads")
+
     def test_long_running_servers_see_new_commits(self):
         write(self.root, "a.py", "x = 1\n")
         sh(self.root, "add", ".")
@@ -301,6 +311,52 @@ class BotFilterTest(unittest.TestCase):
         self.assertTrue(is_bot({"login": "some-app", "type": "Bot"}))
         self.assertFalse(is_bot({"login": "nateprewitt", "type": "User"}))
         self.assertFalse(is_bot(None))
+
+
+class TestLLM(unittest.TestCase):
+    def test_clean_strips_reasoning(self):
+        self.assertEqual(llm_mod.clean("<think>\nhmm, the PR says...\n</think>\n\nIt retries because S3 drops PUTs."),
+                         "It retries because S3 drops PUTs.")
+        self.assertEqual(llm_mod.clean("Answer [C1].<thinking>x</thinking>"), "Answer [C1].")
+        self.assertEqual(llm_mod.clean("<think>cut off mid-thought"), "")
+        self.assertEqual(llm_mod.clean("plain answer"), "plain answer")
+
+    def test_unknown_provider_is_reported(self):
+        m = llm_mod.from_config({"llm": {"provider": "olama"}})
+        self.assertTrue(m.available())
+        with self.assertRaisesRegex(llm_mod.LLMError, "unknown LLM provider 'olama'"):
+            m.complete("s", "p")
+
+    def test_openai_compatible_on_another_machine(self):
+        lan = llm_mod.from_config({"llm": {"provider": "lmstudio", "base_url": "http://192.168.1.20:1234/v1"}})
+        self.assertTrue(lan.available())
+        saved = os.environ.pop("OPENAI_API_KEY", None)
+        try:
+            self.assertFalse(llm_mod.from_config({"llm": {"provider": "openai"}}).available())
+        finally:
+            if saved is not None:
+                os.environ["OPENAI_API_KEY"] = saved
+
+    def test_openai_compatible_reply_is_cleaned(self):
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                body = json.dumps({"choices": [{"message": {"content": "<think>reasoning</think>Because of #42."}}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        httpd = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            m = llm_mod.from_config({"llm": {"provider": "llamacpp", "base_url": f"http://127.0.0.1:{httpd.server_port}/v1"}})
+            self.assertEqual(m.complete("s", "p"), "Because of #42.")
+        finally:
+            httpd.shutdown()
 
 
 if __name__ == "__main__":
