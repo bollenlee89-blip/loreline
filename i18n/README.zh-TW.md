@@ -25,26 +25,48 @@
 
 每個程式碼庫裡都有一些看起來怪怪的、但其實有原因的程式碼：一個 `sleep(0.3)`、一個重試 3 次、為某個客戶寫的奇怪特例。原因往往藏在 2021 年的某個 PR 描述、某則程式碼審查意見、某段 Slack 討論，或某個人的腦袋裡。找不到原因時，大家要麼永遠不敢動它，要麼「順手清理」然後把舊 bug 帶回來。
 
-`loreline` 把每一行程式碼和它背後的故事連結起來：
+`loreline` 把每一行程式碼和它背後的故事連結起來。
+
+### 一個真實的例子
+
+下面這一行來自 [psf/requests](https://github.com/psf/requests)，下載量最大的 Python 套件之一。它是決定重新導向後是否保留你的密碼的程式碼裡的一個「特例」，任何讀到它的人都會想：刪掉它安全嗎？
+
+`git blame` 告訴你是誰、什麼時候寫的：
 
 ```console
-$ loreline why app/upload.py:42
-
-⟡ app/upload.py:42
-  │     for attempt in range(3):  # S3 drops ~1% of PUTs
-
-Why it exists
-  Uploads are retried three times because S3 intermittently returned 503s under load
-  [C1]. The fix came from issue #7 ("Uploads fail randomly") and was merged in [PR#42],
-  where a reviewer noted 3 matches the AWS SDK default.
-  Decision: retry failed uploads up to 3 times instead of failing the request.
-
-[C1] introduced by 9f2c1e7a Retry uploads three times
-     Ada Lovelace · 2024-03-02
-     PR #42 Retry flaky uploads  https://github.com/acme/app/pull/42
-       issue #7 Uploads fail randomly
-       💬 cy: 3 matches the SDK default, approving
+$ git blame -L 160,160 src/requests/sessions.py
+857e9b7ac requests/sessions.py (Bruce Merry 2018-08-14 13:30:43 +0200 160)         # Special case: allow http -> https redirect when using the standard
 ```
+
+`loreline` 告訴你為什麼：
+
+```console
+$ loreline why src/requests/sessions.py:160 --no-llm
+
+⟡ src/requests/sessions.py:160
+  │         # Special case: allow http -> https redirect when using the standard
+
+[C1] introduced by 857e9b7a Rework authorization stripping logic as discussed
+     Bruce Merry · 2018-08-14
+     The exception for http->https upgrade now requires the standard HTTP(S)
+     ports to be used, either implicitly (no port specified) or explicitly.
+     PR #4718 Strip Authorization header whenever root URL changes  https://github.com/psf/requests/pull/4718
+       Previously the header was stripped only if the hostname changed, but in
+       an https -> http redirect that can leak the credentials on the wire
+       (#4716). Based on with RFC 7235 section 2.2, the header is now stripped
+       if the "canonical root URL" (scheme+authority) has changed.
+       Closes #4716.
+       issue #4716 Should Authorization header be cleared in https -> http redirect?
+       💬 nateprewitt: [requests/sessions.py] We may want to do the explicit check on scheme, hostname, and port here. Otherwise a ur
+       💬 nateprewitt: [tests/test_requests.py] We should be explicit here and validate that `Authorization` is not in the request he
+
+file: 347 commits · created 2011-08-15 by Tom Hogans · Kenneth Reitz (97), Ian Cordasco (48), Cory Benfield (24), Nate Prewitt (22)
+often changes with: src/requests/models.py, src/requests/utils.py, src/requests/help.py, src/requests/auth.py, src/requests/adapters.py
+```
+
+一個畫面就是完整的來龍去脈。這一行來自一次安全修補：以前，當 HTTPS 網站重新導向到同一主機的一般 HTTP 時，requests 會保留你的 `Authorization` 標頭，於是憑證以明文傳送（[#4716](https://github.com/psf/requests/issues/4716)）。[PR #4718](https://github.com/psf/requests/pull/4718) 的修補（後來登記為 CVE-2018-18074）會在來源一改變時就移除這個標頭。標準連接埠上從 http 升級到 https 是維護者刻意保留的唯一例外，為的是不影響現有使用者。刪掉它，會讓這些使用者出問題；放寬它，又可能重新打開洩漏。
+
+這是 requests 在提交 `3c7baaa` 上的真實輸出，PR 細節取自 GitHub，只省略了結尾的設定提示。想自己重現：複製 requests，設定 `GITHUB_TOKEN`，然後執行 `loreline init` 和上面的指令。接上大型語言模型後，`loreline` 還會在證據上方寫一段附出處的簡短「Why it exists」摘要。
 
 ## 功能
 

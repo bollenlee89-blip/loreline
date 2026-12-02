@@ -25,26 +25,48 @@ Local-first агент, который превращает любой git-ре�
 
 В любом коде полно строк, которые выглядят странно, но появились не просто так: `sleep(0.3)`, три повторные попытки, необычный особый случай для одного клиента. Причина спрятана в описании PR 2021 года, в комментарии на ревью, в ветке Slack или в чьей-то голове. Когда её никто не может найти, код либо боятся трогать, либо «чистят» и возвращают старый баг.
 
-`loreline` связывает каждую строку кода с историей, которая за ней стоит:
+`loreline` связывает каждую строку кода с историей, которая за ней стоит.
+
+### Реальный пример
+
+Вот строка из [psf/requests](https://github.com/psf/requests), одного из самых скачиваемых пакетов Python. Это «особый случай» в коде, который решает, сохранится ли ваш пароль после перенаправления. Любой читатель может задуматься, безопасно ли её удалить.
+
+`git blame` говорит, кто и когда:
 
 ```console
-$ loreline why app/upload.py:42
-
-⟡ app/upload.py:42
-  │     for attempt in range(3):  # S3 drops ~1% of PUTs
-
-Why it exists
-  Uploads are retried three times because S3 intermittently returned 503s under load
-  [C1]. The fix came from issue #7 ("Uploads fail randomly") and was merged in [PR#42],
-  where a reviewer noted 3 matches the AWS SDK default.
-  Decision: retry failed uploads up to 3 times instead of failing the request.
-
-[C1] introduced by 9f2c1e7a Retry uploads three times
-     Ada Lovelace · 2024-03-02
-     PR #42 Retry flaky uploads  https://github.com/acme/app/pull/42
-       issue #7 Uploads fail randomly
-       💬 cy: 3 matches the SDK default, approving
+$ git blame -L 160,160 src/requests/sessions.py
+857e9b7ac requests/sessions.py (Bruce Merry 2018-08-14 13:30:43 +0200 160)         # Special case: allow http -> https redirect when using the standard
 ```
+
+`loreline` говорит, зачем:
+
+```console
+$ loreline why src/requests/sessions.py:160 --no-llm
+
+⟡ src/requests/sessions.py:160
+  │         # Special case: allow http -> https redirect when using the standard
+
+[C1] introduced by 857e9b7a Rework authorization stripping logic as discussed
+     Bruce Merry · 2018-08-14
+     The exception for http->https upgrade now requires the standard HTTP(S)
+     ports to be used, either implicitly (no port specified) or explicitly.
+     PR #4718 Strip Authorization header whenever root URL changes  https://github.com/psf/requests/pull/4718
+       Previously the header was stripped only if the hostname changed, but in
+       an https -> http redirect that can leak the credentials on the wire
+       (#4716). Based on with RFC 7235 section 2.2, the header is now stripped
+       if the "canonical root URL" (scheme+authority) has changed.
+       Closes #4716.
+       issue #4716 Should Authorization header be cleared in https -> http redirect?
+       💬 nateprewitt: [requests/sessions.py] We may want to do the explicit check on scheme, hostname, and port here. Otherwise a ur
+       💬 nateprewitt: [tests/test_requests.py] We should be explicit here and validate that `Authorization` is not in the request he
+
+file: 347 commits · created 2011-08-15 by Tom Hogans · Kenneth Reitz (97), Ian Cordasco (48), Cory Benfield (24), Nate Prewitt (22)
+often changes with: src/requests/models.py, src/requests/utils.py, src/requests/help.py, src/requests/auth.py, src/requests/adapters.py
+```
+
+Вся история на одном экране. Строка появилась в исправлении безопасности: раньше requests сохранял заголовок `Authorization`, когда HTTPS-сайт перенаправлял на обычный HTTP на том же хосте, и учётные данные уходили по сети незашифрованными ([#4716](https://github.com/psf/requests/issues/4716)). Исправление в [PR #4718](https://github.com/psf/requests/pull/4718), позже зарегистрированное как CVE-2018-18074, убирает заголовок при любой смене источника. Переход с http на https на стандартных портах — единственное исключение, которое мейнтейнеры оставили намеренно, чтобы не сломать существующих пользователей. Удалите его, и вы сломаете этих пользователей. Ослабьте его, и утечка может вернуться.
+
+Это настоящий вывод для requests на коммите `3c7baaa`, детали PR взяты с GitHub. Опущена только финальная подсказка по настройке. Чтобы повторить, клонируйте requests, задайте `GITHUB_TOKEN`, затем выполните `loreline init` и команду выше. С подключённой LLM `loreline` также пишет над доказательствами короткое резюме «Why it exists» со ссылками на источники.
 
 ## Возможности
 
