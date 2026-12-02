@@ -62,7 +62,7 @@ $ loreline why src/requests/sessions.py:160 --no-llm
        💬 nateprewitt: [requests/sessions.py] We may want to do the explicit check on scheme, hostname, and port here. Otherwise a ur
        💬 nateprewitt: [tests/test_requests.py] We should be explicit here and validate that `Authorization` is not in the request he
 
-file: 200 commits · created 2011-08-15 by Tom Hogans · Ian Cordasco (29), Nate Prewitt (22), Cory Benfield (21), Kenneth Reitz (14)
+file: 347 commits · created 2011-08-15 by Tom Hogans · Kenneth Reitz (97), Ian Cordasco (48), Cory Benfield (24), Nate Prewitt (22)
 often changes with: src/requests/models.py, src/requests/utils.py, src/requests/help.py, src/requests/auth.py, src/requests/adapters.py
 ```
 
