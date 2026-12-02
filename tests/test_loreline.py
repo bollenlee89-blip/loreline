@@ -359,5 +359,24 @@ class TestLLM(unittest.TestCase):
             httpd.shutdown()
 
 
+class TestDocs(unittest.TestCase):
+    def test_readmes_only_mention_real_commands_and_flags(self):
+        import glob
+        import re
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        parser = cli.build_parser()
+        subs = next(a for a in parser._actions if a.dest == "cmd").choices
+        flags = {o for p in [parser, *subs.values()] for a in p._actions for o in a.option_strings}
+        en = open(os.path.join(here, "README.md"), encoding="utf-8").read()
+        for path in [os.path.join(here, "README.md"), *sorted(glob.glob(os.path.join(here, "i18n", "README.*.md")))]:
+            text = open(path, encoding="utf-8").read()
+            for cmd in re.findall(r"`loreline ([a-z][\w-]*)", text):
+                self.assertIn(cmd, subs, f"{os.path.basename(path)} mentions `loreline {cmd}`")
+            for flag in re.findall(r"`[^`\n]*?(?<![\w-])(--[a-z][\w-]+)", text):
+                self.assertIn(flag, flags, f"{os.path.basename(path)} mentions {flag}")
+            # Example output must stay in sync with the English README.
+            self.assertEqual(re.findall(r"^file: .*$", text, re.M), re.findall(r"^file: .*$", en, re.M), path)
+
+
 if __name__ == "__main__":
     unittest.main()
