@@ -178,7 +178,9 @@ def cmd_context(args) -> int:
     from . import context
     root = gitutil.repo_root(args.repo or ".")
     files = gitutil.ls_files(root)
-    checked = [os.path.relpath(os.path.abspath(f), root).replace(os.sep, "/") for f in args.files] if args.files \
+    # realpath on both sides: on macOS a temp dir and git's toplevel differ by /private.
+    checked = [os.path.relpath(os.path.realpath(f), os.path.realpath(root)).replace(os.sep, "/") for f in args.files] \
+        if args.files \
         else context.context_files(root, files)
     findings = context.check(root, checked)
     print(context.to_json(findings) if args.json else context.render_text(findings, checked))
