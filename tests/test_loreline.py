@@ -373,6 +373,66 @@ class TestLLM(unittest.TestCase):
             httpd.shutdown()
 
 
+class TestContext(unittest.TestCase):
+    def setUp(self):
+        self.root = r = tempfile.mkdtemp()
+        sh(r, "init", "-q", "-b", "main")
+        write(r, "src/api/client.py", "x = 1\n")
+        write(r, "scripts/seed.sh", "echo\n")
+        write(r, "package.json", '{"scripts": {"dev": "vite", "lint": "eslint ."}}\n')
+        write(r, "Makefile", "build:\n\tcc\nbench:\n\ttrue\n")
+        sh(r, "add", ".")
+        sh(r, "commit", "-q", "-m", "init")
+        sh(r, "mv", "src/api", "src/http")
+        sh(r, "commit", "-q", "-m", "Move API client to src/http (#12)")
+        sh(r, "rm", "-q", "scripts/seed.sh")
+        write(r, "package.json", '{"scripts": {"dev": "vite"}}\n')
+        write(r, "Makefile", "build:\n\tcc\n")
+        sh(r, "commit", "-q", "-am", "Drop seed script, lint and bench")
+        write(r, "AGENTS.md", "# Agents\n"
+              "- The client is `src/api/client.py`; see `package.json` and `src/http/`.\n"
+              "- Seed with `scripts/seed.sh`, then `npm run lint` and `npm run dev`.\n"
+              "- `make bench`, `make build`, `pnpm install`, `https://x.io/a/b.md`, `owner/repo`, `nowhere/at_all.py`.\n"
+              "- Do not bring back `scripts/seed.sh`.\n"
+              "```bash\npython src/api/client.py --help\n```\n")
+        write(r, "web/CLAUDE.md", "Run `./scripts/seed.sh:3` here.\n")
+        sh(r, "add", ".")
+        sh(r, "commit", "-q", "-m", "docs")
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_finds_stale_refs_and_the_commit_that_broke_them(self):
+        from loreline import context
+        files = gitutil.ls_files(self.root)
+        self.assertEqual(context.context_files(self.root, files), ["AGENTS.md", "web/CLAUDE.md"])
+        got = {(f.file, f.line, f.kind, f.ref): f for f in context.check(self.root)}
+        self.assertEqual(sorted(got), [
+            ("AGENTS.md", 2, "path", "src/api/client.py"),
+            ("AGENTS.md", 3, "path", "scripts/seed.sh"),
+            ("AGENTS.md", 3, "script", "lint"),
+            ("AGENTS.md", 4, "make", "bench"),
+            ("AGENTS.md", 7, "path", "src/api/client.py"),
+            ("web/CLAUDE.md", 1, "path", "scripts/seed.sh"),
+        ])
+        moved = got[("AGENTS.md", 2, "path", "src/api/client.py")]
+        self.assertEqual((moved.renamed_to, moved.pr), ("src/http/client.py", 12))
+        self.assertEqual(got[("AGENTS.md", 4, "make", "bench")].subject, "Drop seed script, lint and bench")
+        self.assertIsNone(got[("AGENTS.md", 3, "path", "scripts/seed.sh")].renamed_to)
+
+    def test_cli_exit_codes(self):
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(["-C", self.root, "context"]), 1)
+            self.assertEqual(cli.main(["-C", self.root, "context", "--exit-zero"]), 0)
+        self.assertIn("now `src/http/client.py`", out.getvalue())
+        write(self.root, "AGENTS.md", "Use `src/http/client.py`.\n")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(["-C", self.root, "context", "--json", os.path.join(self.root, "AGENTS.md")]), 0)
+        self.assertEqual(json.loads(out.getvalue()), [])
+
+
 class TestDocs(unittest.TestCase):
     def test_readmes_only_mention_real_commands_and_flags(self):
         import glob
