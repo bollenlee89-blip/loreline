@@ -72,6 +72,20 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(cli.parse_target("a/b.py:10-20"), ("a/b.py", 10, None))
         self.assertEqual(cli.parse_target("a/b.py:main"), ("a/b.py", None, "main"))
         self.assertEqual(cli.parse_target("a/b.py"), ("a/b.py", None, None))
+        self.assertEqual(cli.parse_target("a/b.py#L42"), ("a/b.py", 42, None))
+        self.assertEqual(cli.parse_target("https://github.com/psf/requests/blob/main/src/requests/sessions.py#L160"),
+                         ("src/requests/sessions.py", 160, None))
+        self.assertEqual(cli.parse_target("https://github.com/o/r/blob/3c7baaa/a%20b/c.py#L10-L20"), ("a b/c.py", 10, None))
+        self.assertEqual(cli.parse_target("https://gitlab.com/g/sub/r/-/blob/main/x.py#L7-9"), ("x.py", 7, None))
+        self.assertEqual(cli.parse_target("https://github.com/o/r/blob/main/x.py"), ("x.py", None, None))
+        here = os.getcwd()
+        os.chdir(self.root if hasattr(self, "root") else tempfile.mkdtemp())
+        try:
+            os.makedirs("app", exist_ok=True)
+            open("app/y.py", "a").close()
+            self.assertEqual(cli.parse_target("https://github.com/o/r/blob/feature/retry/app/y.py#L3"), ("app/y.py", 3, None))
+        finally:
+            os.chdir(here)
 
     def test_linked_issues(self):
         self.assertEqual(linked_issues("Fixes #3, closes #7 and refs #3"), [3, 7])
