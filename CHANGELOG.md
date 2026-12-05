@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `why` accepts `file.py#L42` and links pasted from GitHub, GitLab or Gitea (`…/blob/main/file.py#L42-L50`)
 - `ask` ranks "Merge branch 'main' into …" sync commits after real evidence
 - File stats (commit count, top authors) are no longer capped at 200 commits, so long-lived files show their true history
 - Thinking models (qwen3, deepseek-r1 and others) no longer leak their `<think>` block into the explanation
