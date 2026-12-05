@@ -167,6 +167,13 @@ class TestChat(RepoTestCase):
         self.assertTrue(ev["origin"]["pr"]["chat"])
         self.assertTrue(ev["file"]["chat"])
 
+    def test_all_digit_short_hashes_link(self):
+        from loreline.chat import match_sha
+        shas = {"1234567890abcdef1234567890abcdef12345678", "12345670ffffffffffffffffffffffffffffffff"}
+        self.assertEqual(match_sha("12345678", shas), "1234567890abcdef1234567890abcdef12345678")
+        self.assertIsNone(match_sha("1234567", shas))  # ambiguous
+        self.assertIsNone(match_sha("2024010", shas))  # just a number
+
     def test_import_slack(self):
         d = tempfile.mkdtemp()
         os.makedirs(os.path.join(d, "eng"))
