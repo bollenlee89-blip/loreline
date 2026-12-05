@@ -5,16 +5,34 @@ import argparse
 import os
 import re
 import sys
+import urllib.parse
 
 from . import __version__, config as config_mod, gitutil, render
 from .explain import Explainer, render_map_markdown, to_json
 from .repo import Repo
 
 TARGET_RE = re.compile(r"^(?P<path>.+?)(?::(?P<rest>[^:/\\]+))?$")
+# A link copied from GitHub, GitLab or Gitea: .../blob/<ref>/<path>#L42 (or #L42-L50, #L42-50)
+WEB_URL_RE = re.compile(r"^https?://[^/]+/(?:[^/]+/)+?(?:-/)?(?:blob|src/(?:branch|commit|tag))/[^/]+/(?P<path>[^?#]+)")
+ANCHOR_RE = re.compile(r"^(?P<path>[^#]+)#L(?P<line>\d+)(?:-L?\d+)?$")
 
 
 def parse_target(target: str) -> tuple[str, int | None, str | None]:
-    """`file.py:42` → line 42, `file.py:parse_args` → symbol, `file.py` → whole file."""
+    """`file.py:42` → line 42, `file.py:parse_args` → symbol, `file.py` → whole file.
+
+    Also accepts `file.py#L42` and links copied from GitHub/GitLab/Gitea (`.../blob/main/file.py#L42-L50`).
+    """
+    web = WEB_URL_RE.match(target)
+    if web:
+        anchor = target.partition("#")[2]
+        path = urllib.parse.unquote(web.group("path"))
+        # A branch name with slashes (feature/x) leaks into the path: drop leading parts until it exists.
+        parts = path.split("/")
+        path = next(("/".join(parts[i:]) for i in range(len(parts)) if os.path.exists("/".join(parts[i:]))), path)
+        target = path + ("#" + anchor if anchor else "")
+    m = ANCHOR_RE.match(target)
+    if m:
+        return m.group("path"), int(m.group("line")), None
     if os.path.exists(target):
         return target, None, None
     m = TARGET_RE.match(target)
