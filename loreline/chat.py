@@ -114,6 +114,15 @@ def detect_and_read(path: str):
     return read_text(path)
 
 
+def match_sha(cand: str, shas) -> str | None:
+    """The one known commit `cand` abbreviates. All-digit hashes count too (about 2% of short hashes are);
+    a plain number or an ambiguous prefix matches nothing."""
+    if len(cand) == 40:
+        return cand if cand in shas else None
+    found = [s for s in shas if s.startswith(cand)]
+    return found[0] if len(found) == 1 else None
+
+
 def import_chat(repo, path: str) -> dict:
     st = repo.store
     files = set(gitutil.ls_files(repo.root))
@@ -125,10 +134,9 @@ def import_chat(repo, path: str) -> dict:
         for num in PR_RE.findall(text):
             links.add(("pr", str(int(num))))
         for cand in SHA_RE.findall(text):
-            if any(ch.isalpha() for ch in cand):
-                full = next((s for s in shas if s.startswith(cand)), None) if len(cand) < 40 else (cand if cand in shas else None)
-                if full:
-                    links.add(("commit", full))
+            full = match_sha(cand, shas)
+            if full:
+                links.add(("commit", full))
         for p in PATH_RE.findall(text):
             p = p.strip("./") if p.startswith("./") else p
             if p in files:
