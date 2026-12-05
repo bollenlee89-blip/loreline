@@ -79,6 +79,7 @@ This is real output from requests at commit `3c7baaa`, with PR details pulled fr
 - **Always current.** `loreline init` installs git hooks so the index updates on every commit, merge and rebase. `loreline watch` is there too if you prefer polling.
 - **Knowledge map.** `loreline map -o LORE.md` writes one line per file on why it exists. It's cached per file and only regenerated when that file changes.
 - **Works with any LLM, or none.** Ollama, LM Studio, llama.cpp, vLLM, any OpenAI-compatible API, Anthropic Claude. With no LLM you still get the full evidence trail.
+- **Keeps agent instructions honest.** `loreline context` checks AGENTS.md, CLAUDE.md, Cursor rules and Copilot instructions for paths, `npm run` scripts and `make` targets that no longer exist, and names the commit (and PR) that removed or renamed each one. It exits 1 when it finds any, so it can run in CI.
 - **Plugs into your coding agent.** `loreline mcp` is an MCP server, so Claude Code, Cursor, Windsurf, Zed and others can ask "why is this here?" before they delete something.
 - **Local-first and private by default.** Everything lives in `.git/loreline/`. Nothing leaves your machine unless you point it at a hosted LLM, and author emails are redacted from LLM prompts.
 - **Zero dependencies.** Pure Python standard library plus `git`. Installs in seconds.
@@ -156,6 +157,7 @@ For Cursor, Windsurf or another MCP client, add a server with command `loreline`
 | `loreline why <path>[:line\|:symbol]` | Explain why a line, function or file exists (`--json`, `--no-llm`, `-v`, `--depth N`) |
 | `loreline ask "<question>"` | Answer a question from the project's history, with citations |
 | `loreline map [-o LORE.md]` | Write a knowledge map of why every file exists |
+| `loreline context [files...]` | Find stale paths, scripts and make targets in AGENTS.md, CLAUDE.md and Cursor rules, with the commit that broke each (`--json`) |
 | `loreline serve` | Local web UI: browse files and click any line |
 | `loreline import <path...>` | Import Slack, Discord, JSONL or text notes |
 | `loreline mcp` | Run as an MCP server for coding agents |
