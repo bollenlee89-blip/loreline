@@ -174,6 +174,17 @@ def cmd_mcp(args) -> int:
     return 0
 
 
+def cmd_context(args) -> int:
+    from . import context
+    root = gitutil.repo_root(args.repo or ".")
+    files = gitutil.ls_files(root)
+    checked = [os.path.relpath(os.path.abspath(f), root).replace(os.sep, "/") for f in args.files] if args.files \
+        else context.context_files(root, files)
+    findings = context.check(root, checked)
+    print(context.to_json(findings) if args.json else context.render_text(findings, checked))
+    return 1 if findings and not args.exit_zero else 0
+
+
 def cmd_config(args) -> int:
     repo = None
     try:
@@ -290,6 +301,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("mcp", help="run as an MCP server for Claude Code, Cursor and other agents")
     s.set_defaults(fn=cmd_mcp)
+
+    s = sub.add_parser("context", help="find stale paths and commands in AGENTS.md, CLAUDE.md and Cursor rules")
+    s.add_argument("files", nargs="*", help="context files to check (default: all found in the repo)")
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--exit-zero", action="store_true", help="exit 0 even when stale references are found")
+    s.set_defaults(fn=cmd_context)
 
     s = sub.add_parser("config", help="show or set configuration")
     s.add_argument("action", choices=["show", "set"])
