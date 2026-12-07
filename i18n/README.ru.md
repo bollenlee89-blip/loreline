@@ -154,6 +154,7 @@ claude mcp add loreline -- loreline mcp
 | `loreline why <path>[:line\|:symbol]` | Объясняет, зачем существует строка, функция или файл |
 | `loreline ask "<question>"` | Отвечает на вопросы по истории проекта со ссылками |
 | `loreline map [-o LORE.md]` | Пишет карту знаний: зачем существует каждый файл |
+| `loreline context [files...]` | Находит устаревшие пути, скрипты и make-цели в AGENTS.md, CLAUDE.md и правилах Cursor и показывает коммит, который их сломал (`--json`) |
 | `loreline serve` | Локальный веб-интерфейс: просмотр файлов, клик по любой строке |
 | `loreline import <path...>` | Импорт Slack, Discord, JSONL или текстовых заметок |
 | `loreline mcp` | Запуск MCP-сервера для агентов |

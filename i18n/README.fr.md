@@ -154,6 +154,7 @@ Pour Cursor, Windsurf ou un autre client MCP, ajoutez un serveur avec la command
 | `loreline why <path>[:line\|:symbol]` | Explique pourquoi une ligne, une fonction ou un fichier existe |
 | `loreline ask "<question>"` | Répond à une question à partir de l'historique, avec citations |
 | `loreline map [-o LORE.md]` | Écrit une carte expliquant pourquoi chaque fichier existe |
+| `loreline context [files...]` | Trouve les chemins, scripts et cibles make périmés dans AGENTS.md, CLAUDE.md et les règles Cursor, avec le commit qui a cassé chacun (`--json`) |
 | `loreline serve` | Interface web locale : parcourez les fichiers, cliquez sur une ligne |
 | `loreline import <path...>` | Importe Slack, Discord, JSONL ou notes texte |
 | `loreline mcp` | Lance un serveur MCP pour les agents de code |

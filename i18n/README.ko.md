@@ -154,6 +154,7 @@ Cursor, Windsurf 등 MCP 클라이언트에서는 명령 `loreline`, 인자 `["m
 | `loreline why <path>[:line\|:symbol]` | 줄, 함수, 파일이 왜 존재하는지 설명 |
 | `loreline ask "<question>"` | 프로젝트 이력으로 질문에 답하고 출처 표시 |
 | `loreline map [-o LORE.md]` | 모든 파일이 왜 존재하는지 정리한 지식 지도 작성 |
+| `loreline context [files...]` | AGENTS.md, CLAUDE.md, Cursor 규칙에서 더 이상 없는 경로·스크립트·make 타깃을 찾고, 각각을 깨뜨린 커밋을 표시 (`--json`) |
 | `loreline serve` | 로컬 웹 UI: 파일을 둘러보고 아무 줄이나 클릭 |
 | `loreline import <path...>` | Slack, Discord, JSONL, 텍스트 메모 가져오기 |
 | `loreline mcp` | 코딩 에이전트용 MCP 서버로 실행 |

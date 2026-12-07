@@ -154,6 +154,7 @@ Cursor、Windsurf 或其他 MCP 用戶端：新增一個指令為 `loreline`、�
 | `loreline why <path>[:line\|:symbol]` | 解釋一行、一個函式或一個檔案為什麼存在 |
 | `loreline ask "<question>"` | 根據專案歷史回答問題，並附上引用 |
 | `loreline map [-o LORE.md]` | 產生知識地圖：每個檔案為什麼存在 |
+| `loreline context [files...]` | 找出 AGENTS.md、CLAUDE.md 與 Cursor 規則中已失效的路徑、腳本和 make 目標，並指出造成失效的提交（`--json`） |
 | `loreline serve` | 本機 Web 介面：瀏覽檔案，點擊任意一行 |
 | `loreline import <path...>` | 匯入 Slack、Discord、JSONL 或文字筆記 |
 | `loreline mcp` | 作為 MCP 伺服器供程式設計代理使用 |

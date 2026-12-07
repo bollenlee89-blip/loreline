@@ -154,6 +154,7 @@ Cursor、Windsurf などの MCP クライアントでは、コマンド `lorelin
 | `loreline why <path>[:line\|:symbol]` | 行・関数・ファイルがなぜ存在するかを説明する |
 | `loreline ask "<question>"` | プロジェクトの履歴から出典付きで質問に答える |
 | `loreline map [-o LORE.md]` | 全ファイルの存在理由をまとめたナレッジマップを書き出す |
+| `loreline context [files...]` | AGENTS.md・CLAUDE.md・Cursor ルール内の古いパス、スクリプト、make ターゲットを見つけ、壊したコミットを示す（`--json`） |
 | `loreline serve` | ローカル Web UI：ファイルを見て任意の行をクリック |
 | `loreline import <path...>` | Slack・Discord・JSONL・テキストのメモを取り込む |
 | `loreline mcp` | コーディングエージェント向け MCP サーバーとして動かす |
