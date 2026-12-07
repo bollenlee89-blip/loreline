@@ -178,10 +178,18 @@ def cmd_context(args) -> int:
     from . import context
     root = gitutil.repo_root(args.repo or ".")
     files = gitutil.ls_files(root)
-    # realpath on both sides: on macOS a temp dir and git's toplevel differ by /private.
-    checked = [os.path.relpath(os.path.realpath(f), os.path.realpath(root)).replace(os.sep, "/") for f in args.files] \
-        if args.files \
-        else context.context_files(root, files)
+    checked = context.context_files(root, files)
+    if args.files:
+        checked = []
+        real_root = os.path.realpath(root)  # on macOS a temp dir and git's toplevel differ by /private
+        for f in args.files:
+            # A relative name means the current directory, or failing that the repo given with -C.
+            full = f if os.path.exists(f) else os.path.join(root, f)
+            rel = os.path.relpath(os.path.realpath(full), real_root).replace(os.sep, "/")
+            if not os.path.isfile(full) or rel.startswith("../"):
+                print(f"loreline: {f} is not a file in {root}", file=sys.stderr)
+                return 2
+            checked.append(rel)
     findings = context.check(root, checked)
     print(context.to_json(findings) if args.json else context.render_text(findings, checked))
     return 1 if findings and not args.exit_zero else 0
