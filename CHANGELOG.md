@@ -3,6 +3,8 @@
 ## Unreleased
 
 - New `loreline context`: finds paths, `npm run` scripts and `make` targets in AGENTS.md, CLAUDE.md, `.cursorrules`, `.cursor/rules` and Copilot instructions that no longer exist, and names the commit and PR that removed or renamed each one (with the new name). Pure git, about a second on a 6,700-commit repo; exits 1 on findings for CI
+- `loreline context <file>` reads a relative name from the repo given with `-C`, and a missing file or one outside the repo is an error (exit 2) instead of a silent pass
+- The 9 translated READMEs list `loreline context` in their command tables
 - `why` accepts `file.py#L42` and links pasted from GitHub, GitLab or Gitea (`…/blob/main/file.py#L42-L50`)
 - `ask` ranks "Merge branch 'main' into …" sync commits after real evidence
 - File stats (commit count, top authors) are no longer capped at 200 commits, so long-lived files show their true history
