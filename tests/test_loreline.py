@@ -438,6 +438,12 @@ class TestContext(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(cli.main(["-C", self.root, "context", "--json", os.path.join(self.root, "AGENTS.md")]), 0)
         self.assertEqual(json.loads(out.getvalue()), [])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(["-C", self.root, "context", "--json", "AGENTS.md"]), 0)  # relative to -C
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(cli.main(["-C", self.root, "context", "missing.md"]), 2)
+            self.assertEqual(cli.main(["-C", self.root, "context", os.path.abspath(__file__)]), 2)
+        self.assertIn("is not a file in", err.getvalue())
 
 
 class TestDocs(unittest.TestCase):
