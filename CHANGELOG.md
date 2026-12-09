@@ -4,6 +4,8 @@
 
 - New `loreline context`: finds paths, `npm run` scripts and `make` targets in AGENTS.md, CLAUDE.md, `.cursorrules`, `.cursor/rules` and Copilot instructions that no longer exist, and names the commit and PR that removed or renamed each one (with the new name). Pure git, about a second on a 6,700-commit repo; exits 1 on findings for CI
 - `loreline context <file>` reads a relative name from the repo given with `-C`, and a missing file or one outside the repo is an error (exit 2) instead of a silent pass
+- The MCP server has a third tool, `loreline_context`, so agents can check their own instruction files for stale paths and commands
+- A provider that answers with a web page or an `{"error": …}` body (wrong `llm.base_url`, a missing Ollama model, a login proxy) now gets a clear error instead of a crash
 - The 9 translated READMEs list `loreline context` in their command tables
 - `why` accepts `file.py#L42` and links pasted from GitHub, GitLab or Gitea (`…/blob/main/file.py#L42-L50`)
 - `ask` ranks "Merge branch 'main' into …" sync commits after real evidence
