@@ -61,12 +61,20 @@ def _post(url: str, payload: dict, headers: dict, timeout: float) -> dict:
                                  headers={"Content-Type": "application/json", **headers})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode())
+            body = resp.read().decode(errors="replace")
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode(errors="replace")[:500]
         raise LLMError(f"{url} returned HTTP {exc.code}: {detail}") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise LLMError(f"could not reach {url}: {exc}") from exc
+    try:
+        data = json.loads(body)
+    except ValueError as exc:  # a login page, a proxy error, the wrong port
+        raise LLMError(f"{url} did not return JSON (is llm.base_url right?): {body[:200]!r}") from exc
+    if isinstance(data, dict) and data.get("error"):  # Ollama and some proxies report errors with HTTP 200
+        err = data["error"]
+        raise LLMError(f"{url} returned an error: {err.get('message', err) if isinstance(err, dict) else err}")
+    return data
 
 
 class Ollama(LLM):

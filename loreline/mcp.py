@@ -35,6 +35,16 @@ TOOLS = [
         "inputSchema": {"type": "object", "properties": {"question": {"type": "string"}}, "required": ["question"]},
         "annotations": {"title": "Ask the repository's history", "readOnlyHint": True, "openWorldHint": False},
     },
+    {
+        "name": "loreline_context",
+        "description": "Check this repository's agent instruction files (AGENTS.md, CLAUDE.md, Cursor rules, Copilot "
+                       "instructions) for paths, npm scripts and make targets that no longer exist, and name the "
+                       "commit that removed or renamed each one. Use it before trusting a path or command they give.",
+        "inputSchema": {"type": "object", "properties": {"files": {
+            "type": "array", "items": {"type": "string"},
+            "description": "Repo-relative context files to check (optional; default: all found)"}}},
+        "annotations": {"title": "Find stale agent instructions", "readOnlyHint": True, "openWorldHint": False},
+    },
 ]
 
 
@@ -70,6 +80,11 @@ def handle(repo, explainer: Explainer, msg: dict):
             elif name == "loreline_ask":
                 res = explainer.ask(args["question"])
                 text = (res["answer"] + "\n\n---\n" if res["answer"] else "") + to_json(res["sources"])
+            elif name == "loreline_context":
+                from . import context
+                from .gitutil import ls_files
+                files = args.get("files") or context.context_files(repo.root, ls_files(repo.root))
+                text = context.render_text(context.check(repo.root, files), files)
             else:
                 return _error(id_, -32602, f"unknown tool {name}")
             return _result(id_, {"content": [{"type": "text", "text": text}]})
