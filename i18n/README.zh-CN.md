@@ -144,7 +144,7 @@ loreline import messages.jsonl           # {"author","date","text","channel"} pe
 claude mcp add loreline -- loreline mcp
 ```
 
-Cursor、Windsurf 或其他 MCP 客户端：添加一个命令为 `loreline`、参数为 `["mcp"]` 的服务器。智能体会获得两个工具：`loreline_why` 和 `loreline_ask`。
+Cursor、Windsurf 或其他 MCP 客户端：添加一个命令为 `loreline`、参数为 `["mcp"]` 的服务器。智能体会获得三个工具：`loreline_why`、`loreline_ask` 和 `loreline_context`。
 
 ## 命令
 

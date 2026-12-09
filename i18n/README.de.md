@@ -144,7 +144,7 @@ loreline import messages.jsonl           # {"author","date","text","channel"} pe
 claude mcp add loreline -- loreline mcp
 ```
 
-Für Cursor, Windsurf oder andere MCP-Clients einen Server mit dem Befehl `loreline` und den Argumenten `["mcp"]` hinzufügen. Agenten bekommen zwei Tools: `loreline_why` und `loreline_ask`.
+Für Cursor, Windsurf oder andere MCP-Clients einen Server mit dem Befehl `loreline` und den Argumenten `["mcp"]` hinzufügen. Agenten bekommen drei Tools: `loreline_why`, `loreline_ask` und `loreline_context`.
 
 ## Befehle
 

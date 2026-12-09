@@ -144,7 +144,7 @@ loreline import messages.jsonl           # {"author","date","text","channel"} pe
 claude mcp add loreline -- loreline mcp
 ```
 
-Cursor、Windsurf などの MCP クライアントでは、コマンド `loreline`、引数 `["mcp"]` のサーバーを追加してください。エージェントは `loreline_why` と `loreline_ask` の 2 つのツールを使えるようになります。
+Cursor、Windsurf などの MCP クライアントでは、コマンド `loreline`、引数 `["mcp"]` のサーバーを追加してください。エージェントは `loreline_why`、`loreline_ask`、`loreline_context` の 3 つのツールを使えるようになります。
 
 ## コマンド
 
