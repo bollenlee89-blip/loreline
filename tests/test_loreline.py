@@ -225,12 +225,15 @@ class TestMCPAndServer(RepoTestCase):
         init = handle(self.repo, ex, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
         self.assertEqual(init["result"]["serverInfo"]["name"], "loreline")
         tools = handle(self.repo, ex, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-        self.assertEqual(len(tools["result"]["tools"]), 2)
+        self.assertEqual([t["name"] for t in tools["result"]["tools"]], ["loreline_why", "loreline_ask", "loreline_context"])
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in tools["result"]["tools"]))
         res = handle(self.repo, ex, {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                                      "params": {"name": "loreline_why", "arguments": {"path": "app/upload.py", "line": 2}}})
         self.assertIn("Retry uploads three times", res["result"]["content"][0]["text"])
         self.assertIsNone(handle(self.repo, ex, {"jsonrpc": "2.0", "method": "notifications/initialized"}))
+        res = handle(self.repo, ex, {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                                     "params": {"name": "loreline_context", "arguments": {}}})
+        self.assertIn("No agent context files found", res["result"]["content"][0]["text"])
 
     def test_http_api(self):
         httpd = HTTPServer(("127.0.0.1", 0), make_handler(self.repo))
@@ -341,6 +344,30 @@ class TestLLM(unittest.TestCase):
         self.assertEqual(llm_mod.clean("Answer [C1].<thinking>x</thinking>"), "Answer [C1].")
         self.assertEqual(llm_mod.clean("<think>cut off mid-thought"), "")
         self.assertEqual(llm_mod.clean("plain answer"), "plain answer")
+
+    def test_bad_responses_become_llm_errors(self):
+        replies = iter([b"<html>Sign in</html>", b'{"error": "model \'llama9\' not found"}',
+                        b'{"error": {"message": "quota exceeded"}}'])
+
+        class H(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(next(replies))
+
+            def log_message(self, *a):
+                pass
+
+        httpd = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            m = llm_mod.Ollama("llama9", f"http://127.0.0.1:{httpd.server_port}", 0.2, 5)
+            for pattern in ["did not return JSON", "model 'llama9' not found", "quota exceeded"]:
+                with self.assertRaisesRegex(llm_mod.LLMError, pattern):
+                    m.complete("s", "p")
+        finally:
+            httpd.shutdown()
 
     def test_unknown_provider_is_reported(self):
         m = llm_mod.from_config({"llm": {"provider": "olama"}})
