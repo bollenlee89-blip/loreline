@@ -57,6 +57,8 @@ def make_handler(repo):
                     return self.route(url.path, q)
             except gitutil.GitError as exc:
                 return self._json({"error": str(exc)}, 400)
+            except ValueError as exc:  # ?line=abc, ?limit=x
+                return self._json({"error": f"bad parameter: {exc}"}, 400)
             except Exception as exc:  # noqa: BLE001
                 return self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
 
@@ -75,6 +77,8 @@ def make_handler(repo):
                 if p not in set(files()):
                     return self._json({"error": "not a tracked file"}, 404)
                 full = os.path.join(repo.root, p)
+                if not os.path.isfile(full):  # tracked, but deleted in the working tree
+                    return self._json({"error": "file deleted in the working tree"}, 404)
                 if os.path.getsize(full) > MAX_FILE:
                     return self._json({"error": "file too large to display"}, 413)
                 with open(full, "rb") as fh:
