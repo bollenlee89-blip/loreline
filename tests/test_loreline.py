@@ -248,6 +248,16 @@ class TestMCPAndServer(RepoTestCase):
             with self.assertRaises(urllib.error.HTTPError) as cm:
                 urllib.request.urlopen(base + "/api/file?path=../../etc/passwd")
             self.assertEqual(cm.exception.code, 404)
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                urllib.request.urlopen(base + "/api/why?path=app/upload.py&line=abc")
+            self.assertEqual(cm.exception.code, 400)
+            os.rename(os.path.join(self.root, "README.md"), os.path.join(self.root, "gone.tmp"))
+            try:
+                with self.assertRaises(urllib.error.HTTPError) as cm:
+                    urllib.request.urlopen(base + "/api/file?path=README.md")
+                self.assertEqual(cm.exception.code, 404)
+            finally:
+                os.rename(os.path.join(self.root, "gone.tmp"), os.path.join(self.root, "README.md"))
             html = urllib.request.urlopen(base + "/").read().decode()
             self.assertIn("loreline", html)
         finally:
