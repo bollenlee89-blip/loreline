@@ -338,6 +338,16 @@ class TestEdgeCases(unittest.TestCase):
             httpd.shutdown()
 
 
+class TestWhyTargets(RepoTestCase):
+    def test_bad_line_or_symbol_is_an_error(self):
+        ex = Explainer(self.repo)
+        with self.assertRaisesRegex(gitutil.GitError, "start at 1"):
+            ex.why("app/upload.py", 0)
+        with self.assertRaisesRegex(gitutil.GitError, "no function or class named 'nope'"):
+            ex.why("app/upload.py", None, "nope")
+        self.assertEqual(ex.why("app/upload.py", None, "upload")["target"]["line"], 1)
+
+
 class BotFilterTest(unittest.TestCase):
     def test_bots_are_detected(self):
         self.assertTrue(is_bot({"login": "codecov-io", "type": "User"}))
@@ -471,6 +481,10 @@ class TestContext(unittest.TestCase):
             self.assertEqual(cli.main(["-C", self.root, "context"]), 1)
             self.assertEqual(cli.main(["-C", self.root, "context", "--exit-zero"]), 0)
         self.assertIn("now `src/http/client.py`", out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.main(["-C", self.root, "context", "--github"]), 1)
+        self.assertIn("::warning file=AGENTS.md,line=2,title=Stale reference::`src/api/client.py` no longer exists",
+                      out.getvalue())
         write(self.root, "AGENTS.md", "Use `src/http/client.py`.\n")
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(cli.main(["-C", self.root, "context", "--json", os.path.join(self.root, "AGENTS.md")]), 0)
