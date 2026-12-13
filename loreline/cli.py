@@ -191,7 +191,14 @@ def cmd_context(args) -> int:
                 return 2
             checked.append(rel)
     findings = context.check(root, checked)
-    print(context.to_json(findings) if args.json else context.render_text(findings, checked))
+    if args.json:
+        print(context.to_json(findings))
+    elif args.github:
+        if findings:
+            print(context.to_github(findings))
+        print(context.render_text(findings, checked), file=sys.stderr)
+    else:
+        print(context.render_text(findings, checked))
     return 1 if findings and not args.exit_zero else 0
 
 
@@ -315,6 +322,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("context", help="find stale paths and commands in AGENTS.md, CLAUDE.md and Cursor rules")
     s.add_argument("files", nargs="*", help="context files to check (default: all found in the repo)")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--github", action="store_true", help="print GitHub Actions annotations (inline warnings on PRs)")
     s.add_argument("--exit-zero", action="store_true", help="exit 0 even when stale references are found")
     s.set_defaults(fn=cmd_context)
 

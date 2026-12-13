@@ -81,8 +81,12 @@ class Explainer:
         path = self.repo.rel(path)
         if gitutil.head(root) is None:
             raise gitutil.GitError("this repository has no commits yet, so there is no history to explain")
+        if line is not None and line < 1:
+            raise gitutil.GitError(f"line numbers start at 1 (got {line})")
         if symbol and line is None:
             line = gitutil.find_function_line(root, path, symbol)
+            if line is None:  # don't silently explain the whole file instead
+                raise gitutil.GitError(f"no function or class named {symbol!r} in {path}")
         target: dict = {"path": path, "line": line, "symbol": symbol, "text": ""}
         history: list[str] = []
         origin = None

@@ -267,5 +267,24 @@ def render_text(findings: list[Finding], checked: list[str]) -> str:
     return "\n".join(out)
 
 
+def to_github(findings: list[Finding]) -> str:
+    """GitHub Actions workflow commands, so each stale reference shows up inline on the pull request."""
+    def esc(s: str) -> str:
+        return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+    out = []
+    for f in findings:
+        what = {"path": "no longer exists", "script": "is not a script in package.json",
+                "make": "is not a Makefile target"}[f.kind]
+        msg = f"`{f.ref}` {what}"
+        if f.commit:
+            msg += f" ({'renamed' if f.renamed_to else 'removed'} in {f.commit[:8]}: {f.subject})"
+        if f.renamed_to:
+            msg += f"; now `{f.renamed_to}`"
+        prop = esc(f.file).replace(",", "%2C").replace(":", "%3A")
+        out.append(f"::warning file={prop},line={f.line},title=Stale reference::{esc(msg)}")
+    return "\n".join(out)
+
+
 def to_json(findings: list[Finding]) -> str:
     return json.dumps([asdict(f) for f in findings], indent=2)
