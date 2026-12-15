@@ -77,6 +77,7 @@ often changes with: src/requests/models.py, src/requests/utils.py, src/requests/
 - **始终最新。** `loreline init` 会安装 git hooks，每次提交、合并、变基后自动更新索引。也可以用 `loreline watch` 轮询。
 - **知识地图。** `loreline map -o LORE.md` 为每个文件写一句“它为什么存在”。按文件缓存，只有文件变化时才重新生成。
 - **支持任何 LLM，也可以不用。** Ollama、LM Studio、llama.cpp、vLLM、任何 OpenAI 兼容 API、Anthropic Claude。不接 LLM 也能看到完整的证据链。
+- **让智能体指令保持最新。** `loreline context` 检查 AGENTS.md、CLAUDE.md、Cursor 规则和 Copilot 指令中已不存在的路径、`npm run` 脚本和 `make` 目标，并指出删除或重命名它们的提交（和 PR）。发现问题时以退出码 1 结束，可直接用于 CI；加上 `--github` 会把每条结果作为警告显示在 Pull Request 上。
 - **接入你的编程智能体。** `loreline mcp` 是一个 MCP 服务器，Claude Code、Cursor、Windsurf、Zed 等可以在删除代码前先问一句“这为什么在这里？”。
 - **本地优先，默认私密。** 所有数据都在 `.git/loreline/` 里。除非你接入托管 LLM，否则不会有任何数据离开你的电脑；发送给 LLM 的内容会自动隐去作者邮箱。
 - **零依赖。** 纯 Python 标准库 + `git`，几秒钟装好。

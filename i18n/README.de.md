@@ -77,6 +77,7 @@ Das ist echte Ausgabe von requests auf Commit `3c7baaa`, mit PR-Details von GitH
 - **Immer aktuell.** `loreline init` installiert git-Hooks, damit der Index bei jedem Commit, Merge und Rebase aktualisiert wird. Wer Polling bevorzugt, nimmt `loreline watch`.
 - **Wissenskarte.** `loreline map -o LORE.md` schreibt pro Datei eine Zeile, warum sie existiert. Pro Datei gecacht und nur neu erzeugt, wenn sich die Datei ändert.
 - **Funktioniert mit jedem LLM, oder ganz ohne.** Ollama, LM Studio, llama.cpp, vLLM, jede OpenAI-kompatible API, Anthropic Claude. Ohne LLM bekommst du trotzdem die komplette Beweiskette.
+- **Hält Agent-Anweisungen aktuell.** `loreline context` prüft AGENTS.md, CLAUDE.md, Cursor-Regeln und Copilot-Anweisungen auf Pfade, `npm run`-Skripte und `make`-Targets, die es nicht mehr gibt, und nennt den Commit (und PR), der sie entfernt oder umbenannt hat. Bei Funden endet es mit Exit-Code 1 und eignet sich so für CI; `--github` zeigt jeden Fund als Warnung direkt im Pull Request.
 - **Passt in deinen Coding-Agenten.** `loreline mcp` ist ein MCP-Server, damit Claude Code, Cursor, Windsurf, Zed und andere fragen können „warum steht das hier?“, bevor sie etwas löschen.
 - **Local-first und standardmäßig privat.** Alles liegt in `.git/loreline/`. Nichts verlässt deinen Rechner, außer du nutzt ein gehostetes LLM, und Autoren-E-Mails werden aus Prompts entfernt.
 - **Keine Abhängigkeiten.** Nur die Python-Standardbibliothek und `git`. In Sekunden installiert.

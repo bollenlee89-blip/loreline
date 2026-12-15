@@ -77,6 +77,7 @@ often changes with: src/requests/models.py, src/requests/utils.py, src/requests/
 - **항상 최신.** `loreline init`이 git hooks를 설치해 커밋, 머지, 리베이스 때마다 인덱스가 갱신됩니다. 폴링을 원하면 `loreline watch`도 있습니다.
 - **지식 지도.** `loreline map -o LORE.md`는 파일마다 왜 존재하는지 한 줄씩 씁니다. 파일 단위로 캐시되어 바뀐 파일만 다시 생성합니다.
 - **어떤 LLM이든, 없어도 됩니다.** Ollama, LM Studio, llama.cpp, vLLM, OpenAI 호환 API, Anthropic Claude. LLM이 없어도 전체 근거 목록을 볼 수 있습니다.
+- **에이전트 지침을 최신으로 유지.** `loreline context`는 AGENTS.md, CLAUDE.md, Cursor 규칙, Copilot 지침에서 더 이상 없는 경로, `npm run` 스크립트, `make` 타깃을 찾고 이를 삭제하거나 이름을 바꾼 커밋(과 PR)을 알려 줍니다. 발견하면 종료 코드 1을 반환하므로 CI에서 쓸 수 있고, `--github`을 쓰면 각 항목이 풀 리퀘스트에 경고로 표시됩니다.
 - **코딩 에이전트와 연동.** `loreline mcp`는 MCP 서버라서 Claude Code, Cursor, Windsurf, Zed 등이 코드를 지우기 전에 "이건 왜 여기 있지?"라고 물어볼 수 있습니다.
 - **로컬 우선, 기본값은 비공개.** 모든 데이터는 `.git/loreline/`에 저장됩니다. 호스팅 LLM을 쓰지 않는 한 아무것도 밖으로 나가지 않으며, LLM 프롬프트에서는 작성자 이메일이 가려집니다.
 - **의존성 제로.** 순수 Python 표준 라이브러리와 `git`만 사용합니다. 몇 초면 설치됩니다.

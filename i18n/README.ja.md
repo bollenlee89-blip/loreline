@@ -77,6 +77,7 @@ often changes with: src/requests/models.py, src/requests/utils.py, src/requests/
 - **常に最新。** `loreline init` が git hooks を入れるので、コミット・マージ・リベースのたびにインデックスが更新されます。ポーリングがよければ `loreline watch` も使えます。
 - **ナレッジマップ。** `loreline map -o LORE.md` で各ファイルが「なぜ存在するか」を 1 行ずつ書き出します。ファイル単位でキャッシュし、変更されたファイルだけ再生成します。
 - **どんな LLM でも、なしでも。** Ollama、LM Studio、llama.cpp、vLLM、OpenAI 互換 API、Anthropic Claude。LLM なしでも証拠の一覧はすべて見られます。
+- **エージェント向け指示を最新に保つ。** `loreline context` は AGENTS.md、CLAUDE.md、Cursor ルール、Copilot の指示を調べ、もう存在しないパス、`npm run` スクリプト、`make` ターゲットを見つけて、それを削除・改名したコミット（と PR）を示します。見つかると終了コード 1 を返すので CI で使えます。`--github` を付けると各指摘がプルリクエスト上に警告として表示されます。
 - **コーディングエージェントと連携。** `loreline mcp` は MCP サーバーなので、Claude Code、Cursor、Windsurf、Zed などがコードを消す前に「これはなぜここに？」と聞けます。
 - **ローカルファースト、デフォルトでプライベート。** データはすべて `.git/loreline/` に保存。ホスト型 LLM を使わない限り外部には何も送られず、LLM へのプロンプトから作者のメールアドレスは除去されます。
 - **依存ゼロ。** Python 標準ライブラリと `git` だけ。数秒でインストールできます。
