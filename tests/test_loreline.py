@@ -366,6 +366,20 @@ class TestWhyTargets(RepoTestCase):
             ex.why("app/upload.py", None, "nope")
         self.assertEqual(ex.why("app/upload.py", None, "upload")["target"]["line"], 1)
 
+    def test_out_of_range_line_and_unknown_file_read_plainly(self):
+        ex = Explainer(self.repo)
+        n = len(open(os.path.join(self.root, "app/upload.py")).read().splitlines())
+        with self.assertRaisesRegex(gitutil.GitError, rf"^app/upload.py has only {n} lines \(asked for line 999\)$"):
+            ex.why("app/upload.py", 999)
+        with self.assertRaisesRegex(gitutil.GitError, "^app/nope.py is not a file in this repository$"):
+            ex.why("app/nope.py", 3)
+        self.addCleanup(sh, self.root, "checkout", "--", "app/upload.py")
+        with open(os.path.join(self.root, "app/upload.py"), "a") as fh:  # uncommitted lines count too
+            fh.write("# one\n# two\n")
+        with self.assertRaisesRegex(gitutil.GitError, rf"has only {n + 2} lines"):
+            ex.why("app/upload.py", 999)
+        self.assertEqual(ex.why("app/upload.py", n + 2)["target"]["text"], "# two")
+
 
 class BotFilterTest(unittest.TestCase):
     def test_bots_are_detected(self):
