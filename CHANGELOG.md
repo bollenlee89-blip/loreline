@@ -8,6 +8,7 @@
 - A provider that answers with a web page or an `{"error": …}` body (wrong `llm.base_url`, a missing Ollama model, a login proxy) now gets a clear error instead of a crash
 - Web UI: a bad `line` or `limit` value is a 400 and a tracked file deleted from the working tree is a 404, instead of a 500 error
 - `loreline import` names a missing or unreadable file and exits non-zero instead of crashing with a traceback; a file that fails part-way adds nothing, and the other files still import
+- `why file.py:999` says how many lines the file has, and `why missing.py:3` says the file isn't in the repo, instead of passing on git's `fatal:` message
 - `why file.py:0` and `why file.py:no_such_function` are errors instead of silently explaining the whole file
 - `loreline context --github` prints GitHub Actions annotations, so stale references show up inline on pull requests
 - The 9 translated READMEs list `loreline context` in their command tables and describe it in their feature lists
