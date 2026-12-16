@@ -174,6 +174,25 @@ class TestChat(RepoTestCase):
         self.assertIsNone(match_sha("1234567", shas))  # ambiguous
         self.assertIsNone(match_sha("2024010", shas))  # just a number
 
+    def test_import_reports_bad_files(self):
+        import contextlib
+        import io
+        d = tempfile.mkdtemp()
+        good, bad = os.path.join(d, "good.jsonl"), os.path.join(d, "bad.jsonl")
+        with open(good, "w") as fh:
+            fh.write('{"text": "merging #42 now"}\n')
+        with open(bad, "w") as fh:
+            fh.write('{"text": "lost #42"}\n7\n')  # second line isn't a message object
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            self.assertEqual(cli.main(["-C", self.root, "--offline", "import", os.path.join(d, "nope.txt")]), 2)
+            self.assertEqual(cli.main(["-C", self.root, "--offline", "import", bad, good]), 1)
+        self.assertIn("nope.txt: no such file", err.getvalue())
+        self.assertIn("bad.jsonl: could not import", err.getvalue())
+        texts = [r[0] for r in self.repo.store.db.execute("SELECT text FROM messages")]
+        self.assertIn("merging #42 now", texts)
+        self.assertNotIn("lost #42", texts)
+
     def test_import_slack(self):
         d = tempfile.mkdtemp()
         os.makedirs(os.path.join(d, "eng"))
