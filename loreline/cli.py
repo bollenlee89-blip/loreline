@@ -147,15 +147,25 @@ def cmd_hooks(args) -> int:
 
 def cmd_import(args) -> int:
     from .chat import import_chat
+    missing = [p for p in args.paths if not os.path.exists(p)]
+    if missing:
+        for p in missing:
+            print(f"loreline: {p}: no such file or directory", file=sys.stderr)
+        return 2
     repo = _repo(args)
     _fresh(repo)
-    total = {"messages": 0, "linked": 0}
+    failed = 0
     for p in args.paths:
-        res = import_chat(repo, p)
-        total["messages"] += res["messages"]
-        total["linked"] += res["linked"]
+        try:
+            res = import_chat(repo, p)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            # a .json that isn't a chat export, an unreadable file: say which one and keep going
+            repo.store.db.rollback()  # drop the half-read file's messages
+            print(f"loreline: {p}: could not import ({type(e).__name__}: {e})", file=sys.stderr)
+            failed += 1
+            continue
         print(f"{p}: {res['messages']} messages, {res['linked']} linked to commits/PRs/files")
-    return 0
+    return 1 if failed else 0
 
 
 def cmd_serve(args) -> int:
