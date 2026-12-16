@@ -42,6 +42,28 @@ def _short_date(iso: str) -> str:
     return (iso or "")[:10]
 
 
+def _plain_blame_error(exc: Exception, path: str, line: int, full: str | None) -> gitutil.GitError:
+    """Turn git's "fatal: file x has only 3 lines" / "no such path" into a message about the user's target."""
+    msg = str(exc)
+    if "has only" in msg:
+        n = None
+        if full:
+            try:
+                with open(full, "rb") as fh:
+                    data = fh.read()
+                n = data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
+            except OSError:
+                pass
+        if n is None:
+            m = re.search(r"has only (\d+) line", msg)
+            n = int(m.group(1)) if m else None
+        if n is not None:
+            return gitutil.GitError(f"{path} has only {n} line{'s' if n != 1 else ''} (asked for line {line})")
+    if "no such path" in msg:
+        return gitutil.GitError(f"{path} is not a file in this repository")
+    return exc if isinstance(exc, gitutil.GitError) else gitutil.GitError(msg)
+
+
 class Explainer:
     def __init__(self, repo):
         self.repo = repo
@@ -95,12 +117,13 @@ class Explainer:
                 bl = gitutil.blame_line(root, path, line)
             except gitutil.GitError as exc:
                 # The line (or file) exists only in the working tree: blame that instead.
-                if not os.path.exists(os.path.join(root, path)):
-                    raise
+                full = os.path.join(root, path)
+                if not os.path.exists(full):
+                    raise _plain_blame_error(exc, path, line, None) from None
                 try:
                     bl = gitutil.blame_line(root, path, line, rev=None)
-                except gitutil.GitError:
-                    raise exc from None
+                except gitutil.GitError as exc2:
+                    raise _plain_blame_error(exc2, path, line, full) from None
             target["text"] = bl.text
             if bl.sha.startswith("0000000"):
                 target["uncommitted"] = True
