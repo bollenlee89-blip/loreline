@@ -7,9 +7,10 @@
 - The MCP server has a third tool, `loreline_context`, so agents can check their own instruction files for stale paths and commands
 - A provider that answers with a web page or an `{"error": …}` body (wrong `llm.base_url`, a missing Ollama model, a login proxy) now gets a clear error instead of a crash
 - Web UI: a bad `line` or `limit` value is a 400 and a tracked file deleted from the working tree is a 404, instead of a 500 error
+- `loreline import` names a missing or unreadable file and exits non-zero instead of crashing with a traceback; a file that fails part-way adds nothing, and the other files still import
 - `why file.py:0` and `why file.py:no_such_function` are errors instead of silently explaining the whole file
 - `loreline context --github` prints GitHub Actions annotations, so stale references show up inline on pull requests
-- The 9 translated READMEs list `loreline context` in their command tables
+- The 9 translated READMEs list `loreline context` in their command tables and describe it in their feature lists
 - `why` accepts `file.py#L42` and links pasted from GitHub, GitLab or Gitea (`…/blob/main/file.py#L42-L50`)
 - `ask` ranks "Merge branch 'main' into …" sync commits after real evidence
 - File stats (commit count, top authors) are no longer capped at 200 commits, so long-lived files show their true history
