@@ -6,15 +6,19 @@ on:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    # GitHub's macOS runners are often out of capacity ("job was not acquired"); that shouldn't turn main red
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        python: ["3.9", "3.12", "3.13"]
-        exclude:
-          # GitHub no longer ships Python 3.9 for the current Ubuntu runner
-          - os: ubuntu-latest
-            python: "3.9"
+        include:
+          # Python 3.9 (the oldest supported) still ships for Ubuntu 22.04
+          - {os: ubuntu-22.04, python: "3.9"}
+          - {os: ubuntu-latest, python: "3.12"}
+          - {os: ubuntu-latest, python: "3.13"}
+          - {os: macos-latest, python: "3.9"}
+          - {os: macos-latest, python: "3.13"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
