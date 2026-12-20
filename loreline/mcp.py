@@ -6,6 +6,7 @@ Works with Claude Code, Cursor, Windsurf, Zed, Continue and any MCP client:
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 from . import __version__
@@ -56,6 +57,28 @@ def _error(id_, code, msg):
     return {"jsonrpc": "2.0", "id": id_, "error": {"code": code, "message": msg}}
 
 
+def _why_target(root: str, args: dict) -> tuple[str, int | None, str | None]:
+    """Read loreline_why's arguments the way agents actually send them: `line` as "42", or the
+    line folded into the path (`app.py:42`, `app.py#L42`, `app.py:parse_args`, a GitHub link)."""
+    path = args.get("path")
+    if not isinstance(path, str) or not path.strip():
+        raise ValueError("loreline_why needs a 'path' argument (a repo-relative file path)")
+    line, symbol = args.get("line"), args.get("symbol") or None
+    if isinstance(line, str):
+        if not line.strip().isdigit():
+            raise ValueError(f"'line' must be a line number, got {line!r}")
+        line = int(line)
+    if line is None and symbol is None and not os.path.exists(os.path.join(root, path)):
+        from .cli import parse_target
+        cwd = os.getcwd()
+        os.chdir(root)  # parse_target resolves paths against the working directory
+        try:
+            path, line, symbol = parse_target(path)
+        finally:
+            os.chdir(cwd)
+    return path, line, symbol
+
+
 def handle(repo, explainer: Explainer, msg: dict):
     method, id_ = msg.get("method"), msg.get("id")
     if method == "initialize":
@@ -74,7 +97,7 @@ def handle(repo, explainer: Explainer, msg: dict):
         try:
             repo.refresh()  # pick up commits made since the server started
             if name == "loreline_why":
-                ev = explainer.why(args["path"], args.get("line"), args.get("symbol"))
+                ev = explainer.why(*_why_target(repo.root, args))
                 narrative = explainer.narrate(ev)
                 text = (f"{narrative}\n\n---\nEVIDENCE\n" if narrative else "") + explainer.evidence_text(ev)
             elif name == "loreline_ask":

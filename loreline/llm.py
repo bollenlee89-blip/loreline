@@ -12,6 +12,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
@@ -84,6 +85,8 @@ class Ollama(LLM):
         self.base_url = (base_url or os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
         if not self.base_url.startswith("http"):
             self.base_url = "http://" + self.base_url
+        # Ollama's OpenAI-compatible URL (…:11434/v1) is often pasted here; the native API lives at the root.
+        self.base_url = re.sub(r"/v1$", "", self.base_url)
         self.model = model or "llama3.2"
         self.temperature = temperature
         self.timeout = timeout
@@ -112,6 +115,11 @@ class OpenAICompat(LLM):
 
     def __init__(self, model: str, base_url: str, api_key: str, temperature: float, timeout: float):
         self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+        if not self.base_url.startswith("http"):
+            self.base_url = "http://" + self.base_url
+        if not urllib.parse.urlsplit(self.base_url).path:
+            # A bare host:port (LM Studio, llama.cpp, vLLM, Ollama): they all serve the API under /v1.
+            self.base_url += "/v1"
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "")
         self.model = model or "gpt-4o-mini"
         self.temperature = temperature
