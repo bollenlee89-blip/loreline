@@ -5,9 +5,11 @@
 - New `loreline context`: finds paths, `npm run` scripts and `make` targets in AGENTS.md, CLAUDE.md, `.cursorrules`, `.cursor/rules` and Copilot instructions that no longer exist, and names the commit and PR that removed or renamed each one (with the new name). Pure git, about a second on a 6,700-commit repo; exits 1 on findings for CI
 - `loreline context <file>` reads a relative name from the repo given with `-C`, and a missing file or one outside the repo is an error (exit 2) instead of a silent pass
 - The MCP server has a third tool, `loreline_context`, so agents can check their own instruction files for stale paths and commands
+- `llm.base_url` is forgiving: a bare `host:port` for an OpenAI-compatible server gets `/v1` added, and Ollama's `…:11434/v1` URL works with `provider = ollama`
 - A provider that answers with a web page or an `{"error": …}` body (wrong `llm.base_url`, a missing Ollama model, a login proxy) now gets a clear error instead of a crash
 - Web UI: a bad `line` or `limit` value is a 400 and a tracked file deleted from the working tree is a 404, instead of a 500 error
 - `loreline import` names a missing or unreadable file and exits non-zero instead of crashing with a traceback; a file that fails part-way adds nothing, and the other files still import
+- The MCP `loreline_why` tool accepts what agents tend to send: `"line": "42"` as a string, or the line folded into the path (`app.py:42`, `app.py#L42`, a GitHub link); a missing `path` gets a clear error instead of `error: 'path'`
 - `why file.py:999` says how many lines the file has, and `why missing.py:3` says the file isn't in the repo, instead of passing on git's `fatal:` message
 - `why file.py:0` and `why file.py:no_such_function` are errors instead of silently explaining the whole file
 - `loreline context --github` prints GitHub Actions annotations, so stale references show up inline on pull requests
