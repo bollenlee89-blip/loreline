@@ -254,6 +254,22 @@ class TestMCPAndServer(RepoTestCase):
                                      "params": {"name": "loreline_context", "arguments": {}}})
         self.assertIn("No agent context files found", res["result"]["content"][0]["text"])
 
+    def test_mcp_why_accepts_agent_style_arguments(self):
+        ex = Explainer(self.repo)
+
+        def why(args):
+            res = handle(self.repo, ex, {"jsonrpc": "2.0", "id": 9, "method": "tools/call",
+                                         "params": {"name": "loreline_why", "arguments": args}})["result"]
+            return res.get("isError", False), res["content"][0]["text"]
+
+        for args in ({"path": "app/upload.py", "line": "2"}, {"path": "app/upload.py:2"},
+                     {"path": "app/upload.py#L2"}):
+            err, text = why(args)
+            self.assertFalse(err, (args, text))
+            self.assertIn("Retry uploads three times", text)
+        self.assertEqual(why({}), (True, "error: loreline_why needs a 'path' argument (a repo-relative file path)"))
+        self.assertEqual(why({"path": "app/upload.py", "line": "two"}), (True, "error: 'line' must be a line number, got 'two'"))
+
     def test_http_api(self):
         httpd = HTTPServer(("127.0.0.1", 0), make_handler(self.repo))
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -397,6 +413,15 @@ class TestLLM(unittest.TestCase):
         self.assertEqual(llm_mod.clean("Answer [C1].<thinking>x</thinking>"), "Answer [C1].")
         self.assertEqual(llm_mod.clean("<think>cut off mid-thought"), "")
         self.assertEqual(llm_mod.clean("plain answer"), "plain answer")
+
+    def test_base_urls_are_normalised(self):
+        self.assertEqual(llm_mod.Ollama("", "http://127.0.0.1:11434/v1", 0, 1).base_url, "http://127.0.0.1:11434")
+        self.assertEqual(llm_mod.Ollama("", "localhost:11434/", 0, 1).base_url, "http://localhost:11434")
+        compat = lambda url: llm_mod.OpenAICompat("", url, "", 0, 1).base_url  # noqa: E731
+        self.assertEqual(compat("http://192.168.1.5:1234"), "http://192.168.1.5:1234/v1")
+        self.assertEqual(compat("localhost:8080/"), "http://localhost:8080/v1")
+        self.assertEqual(compat("http://localhost:1234/v1"), "http://localhost:1234/v1")
+        self.assertEqual(compat("https://openrouter.ai/api/v1"), "https://openrouter.ai/api/v1")
 
     def test_bad_responses_become_llm_errors(self):
         replies = iter([b"<html>Sign in</html>", b'{"error": "model \'llama9\' not found"}',
