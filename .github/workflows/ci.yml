@@ -3,12 +3,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # macOS runs weekly and on demand: GitHub's macOS runners are often out of capacity
+  # ("job was not acquired"), which marks a push red for reasons that have nothing to do with the code.
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    # GitHub's macOS runners are often out of capacity ("job was not acquired"); that shouldn't turn main red
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -17,8 +20,22 @@ jobs:
           - {os: ubuntu-22.04, python: "3.9"}
           - {os: ubuntu-latest, python: "3.12"}
           - {os: ubuntu-latest, python: "3.13"}
-          - {os: macos-latest, python: "3.9"}
-          - {os: macos-latest, python: "3.13"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e .
+      - run: python -m unittest discover -s tests -v
+      - run: loreline --version && loreline init --no-hooks && loreline why README.md:1 --no-llm
+  macos:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
