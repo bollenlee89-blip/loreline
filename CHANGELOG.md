@@ -13,7 +13,7 @@
 - `why file.py:999` says how many lines the file has, and `why missing.py:3` says the file isn't in the repo, instead of passing on git's `fatal:` message
 - `why file.py:0` and `why file.py:no_such_function` are errors instead of silently explaining the whole file
 - `loreline context --github` prints GitHub Actions annotations, so stale references show up inline on pull requests
-- The 9 translated READMEs list `loreline context` in their command tables and describe it in their feature lists
+- The 9 translated READMEs list `loreline context` in their command tables and describe it in their feature lists; every README's command table lists `context --github` and `--exit-zero`
 - `why` accepts `file.py#L42` and links pasted from GitHub, GitLab or Gitea (`…/blob/main/file.py#L42-L50`)
 - `ask` ranks "Merge branch 'main' into …" sync commits after real evidence
 - File stats (commit count, top authors) are no longer capped at 200 commits, so long-lived files show their true history

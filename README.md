@@ -157,7 +157,7 @@ For Cursor, Windsurf or another MCP client, add a server with command `loreline`
 | `loreline why <path>[:line\|:symbol]` | Explain why a line, function or file exists (`--json`, `--no-llm`, `-v`, `--depth N`) |
 | `loreline ask "<question>"` | Answer a question from the project's history, with citations |
 | `loreline map [-o LORE.md]` | Write a knowledge map of why every file exists |
-| `loreline context [files...]` | Find stale paths, scripts and make targets in AGENTS.md, CLAUDE.md and Cursor rules, with the commit that broke each (`--json`) |
+| `loreline context [files...]` | Find stale paths, scripts and make targets in AGENTS.md, CLAUDE.md and Cursor rules, with the commit that broke each (`--json`, `--github`, `--exit-zero`) |
 | `loreline serve` | Local web UI: browse files and click any line |
 | `loreline import <path...>` | Import Slack, Discord, JSONL or text notes |
 | `loreline mcp` | Run as an MCP server for coding agents |
