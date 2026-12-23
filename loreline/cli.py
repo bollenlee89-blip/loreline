@@ -263,6 +263,36 @@ def cmd_doctor(args) -> int:
     return 0
 
 
+def _count(minimum: int):
+    """argparse type for a whole number >= minimum (a negative LIMIT means "no limit" to SQLite)."""
+    def parse(text: str) -> int:
+        try:
+            n = int(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"expected a whole number, got {text!r}") from None
+        if n < minimum:
+            raise argparse.ArgumentTypeError(f"must be at least {minimum}, got {n}")
+        return n
+    return parse
+
+
+def _seconds(text: str) -> float:
+    try:
+        n = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected a number of seconds, got {text!r}") from None
+    if not n > 0:  # 0 would poll git in a tight loop; also rejects nan
+        raise argparse.ArgumentTypeError(f"must be more than 0, got {text}")
+    return n
+
+
+def _port(text: str) -> int:
+    n = _count(0)(text)
+    if n > 65535:
+        raise argparse.ArgumentTypeError(f"ports go up to 65535, got {n}")
+    return n
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="loreline", description="git blame tells you who. loreline tells you why.")
     p.add_argument("--version", action="version", version=f"loreline {__version__}")
@@ -277,14 +307,14 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("index", help="index new commits and pull requests")
     s.add_argument("--full", action="store_true", help="re-index everything")
     s.add_argument("--no-prs", action="store_true", help="skip GitHub pull request fetch")
-    s.add_argument("--max", type=int, help="only the N most recent commits")
+    s.add_argument("--max", type=_count(1), help="only the N most recent commits")
     s.add_argument("-q", "--quiet", action="store_true")
     s.set_defaults(fn=cmd_index)
 
     s = sub.add_parser("why", help="explain why a line, function or file exists")
     s.add_argument("target", help="path[:line] or path:function")
-    s.add_argument("-L", "--line", type=int)
-    s.add_argument("--depth", type=int, default=5, help="how many past commits to follow (default 5)")
+    s.add_argument("-L", "--line", type=_count(1))
+    s.add_argument("--depth", type=_count(0), default=5, help="how many past commits to follow (default 5)")
     s.add_argument("--no-llm", action="store_true", help="show evidence only")
     s.add_argument("--no-cache", action="store_true")
     s.add_argument("--json", action="store_true")
@@ -294,7 +324,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("ask", help="ask a question about the project's history")
     s.add_argument("question", nargs="+")
-    s.add_argument("-k", type=int, default=12, help="number of sources to retrieve")
+    s.add_argument("-k", type=_count(1), default=12, help="number of sources to retrieve")
     s.add_argument("--no-llm", action="store_true")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_ask)
@@ -302,13 +332,13 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("map", help="generate a knowledge map: why every file exists")
     s.add_argument("-o", "--out", help="write to file (e.g. LORE.md)")
     s.add_argument("--no-llm", action="store_true")
-    s.add_argument("--limit", type=int, help="max files to (re)summarise with the LLM")
+    s.add_argument("--limit", type=_count(0), help="max files to (re)summarise with the LLM")
     s.add_argument("--rebuild", action="store_true", help="ignore cached summaries")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_map)
 
     s = sub.add_parser("watch", help="keep the knowledge base current (polling)")
-    s.add_argument("--interval", type=float, default=30)
+    s.add_argument("--interval", type=_seconds, default=30)
     s.add_argument("--map", action="store_true", help="also refresh the knowledge map")
     s.set_defaults(fn=cmd_watch)
 
@@ -322,7 +352,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("serve", help="open the local web UI")
     s.add_argument("--host", default="127.0.0.1")
-    s.add_argument("--port", type=int, default=7777)
+    s.add_argument("--port", type=_port, default=7777)
     s.add_argument("--no-open", action="store_true")
     s.set_defaults(fn=cmd_serve)
 
