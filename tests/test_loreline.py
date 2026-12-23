@@ -397,6 +397,23 @@ class TestWhyTargets(RepoTestCase):
         self.assertEqual(ex.why("app/upload.py", n + 2)["target"]["text"], "# two")
 
 
+class TestCLIArguments(unittest.TestCase):
+    def test_numeric_options_are_checked(self):
+        import contextlib
+        import io
+        parser = cli.build_parser()
+        for argv in (["ask", "x", "-k", "-1"], ["ask", "x", "-k", "0"], ["map", "--limit", "-1"],
+                     ["watch", "--interval", "0"], ["watch", "--interval", "nan"], ["serve", "--port", "70000"],
+                     ["why", "a.py", "-L", "0"], ["index", "--max", "0"], ["why", "a.py", "--depth", "x"]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit, msg=argv) as cm:
+                parser.parse_args(argv)
+            self.assertEqual(cm.exception.code, 2)
+        self.assertEqual(parser.parse_args(["ask", "x", "-k", "3"]).k, 3)
+        self.assertEqual(parser.parse_args(["map", "--limit", "0"]).limit, 0)
+        self.assertEqual(parser.parse_args(["watch", "--interval", "2.5"]).interval, 2.5)
+        self.assertEqual(parser.parse_args(["serve", "--port", "0"]).port, 0)
+
+
 class BotFilterTest(unittest.TestCase):
     def test_bots_are_detected(self):
         self.assertTrue(is_bot({"login": "codecov-io", "type": "User"}))
