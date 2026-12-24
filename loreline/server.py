@@ -18,12 +18,17 @@ MAX_FILE = 1_500_000
 def make_handler(repo):
     explainer = Explainer(repo)
     lock = threading.Lock()
-    tracked = {"files": None}
+    tracked: dict = {"files": None, "set": frozenset()}
 
     def files() -> list[str]:
         if tracked["files"] is None:
             tracked["files"] = gitutil.ls_files(repo.root)
+            tracked["set"] = frozenset(tracked["files"])  # built once, not on every click
         return tracked["files"]
+
+    def is_tracked(path: str) -> bool:
+        files()
+        return path in tracked["set"]
 
     class Handler(BaseHTTPRequestHandler):
         server_version = f"loreline/{__version__}"
@@ -74,7 +79,7 @@ def make_handler(repo):
                 return self._json(files())
             if path == "/api/file":
                 p = q.get("path", "")
-                if p not in set(files()):
+                if not is_tracked(p):
                     return self._json({"error": "not a tracked file"}, 404)
                 full = os.path.join(repo.root, p)
                 if not os.path.isfile(full):  # tracked, but deleted in the working tree
@@ -88,7 +93,7 @@ def make_handler(repo):
                 return self._json({"path": p, "lines": raw.decode("utf-8", "replace").splitlines()})
             if path == "/api/why":
                 p = q.get("path", "")
-                if p not in set(files()):
+                if not is_tracked(p):
                     return self._json({"error": "not a tracked file"}, 404)
                 line = int(q["line"]) if q.get("line") else None
                 ev = explainer.why(p, line)
