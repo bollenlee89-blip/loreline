@@ -308,6 +308,26 @@ class TestEdgeCases(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
 
+    def test_web_ui_sees_files_committed_while_running(self):
+        write(self.root, "a.py", "x = 1\n")
+        sh(self.root, "add", ".")
+        sh(self.root, "commit", "-qm", "first")
+        repo = Repo(self.root, offline=True, quiet=True)
+        repo.index(fetch_prs=False)
+        httpd = HTTPServer(("127.0.0.1", 0), make_handler(repo))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{httpd.server_port}"
+        try:
+            self.assertEqual(json.load(urllib.request.urlopen(base + "/api/file?path=a.py"))["lines"], ["x = 1"])
+            with self.assertRaises(urllib.error.HTTPError):
+                urllib.request.urlopen(base + "/api/file?path=b.py")
+            write(self.root, "b.py", "y = 2\n")
+            sh(self.root, "add", ".")
+            sh(self.root, "commit", "-qm", "second")
+            self.assertEqual(json.load(urllib.request.urlopen(base + "/api/file?path=b.py"))["lines"], ["y = 2"])
+        finally:
+            httpd.shutdown()
+
     def test_empty_repo_gives_friendly_error(self):
         write(self.root, "a.py", "x = 1\n")
         repo = Repo(self.root, offline=True, quiet=True)
