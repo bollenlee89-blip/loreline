@@ -592,6 +592,27 @@ class TestContext(unittest.TestCase):
         self.assertIn("is not a file in", err.getvalue())
 
 
+class TestContextJust(unittest.TestCase):
+    def test_removed_just_recipe_is_reported(self):
+        from loreline import context
+        r = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, r, True)
+        sh(r, "init", "-q", "-b", "main")
+        write(r, "justfile", "set shell := [\"bash\", \"-c\"]\n\ntest *args:\n    pytest {{args}}\n\n@lint:\n    ruff check\n\n"
+                             "alias t := test\n")
+        sh(r, "add", ".")
+        sh(r, "commit", "-q", "-m", "init")
+        write(r, "justfile", "test *args:\n    pytest {{args}}\n\nalias t := test\n")
+        sh(r, "commit", "-q", "-am", "Drop lint recipe")
+        write(r, "CLAUDE.md", "Run `just test -x`, `just t`, `just lint` and `just --list`.\nThis is just fine.\n")
+        sh(r, "add", ".")
+        sh(r, "commit", "-q", "-m", "docs")
+        found = context.check(r)
+        self.assertEqual([(f.line, f.kind, f.ref) for f in found], [(1, "just", "lint")])
+        self.assertEqual(found[0].subject, "Drop lint recipe")
+        self.assertIn("`lint` is not a justfile recipe", context.render_text(found, ["CLAUDE.md"]))
+
+
 class TestDocs(unittest.TestCase):
     def test_readmes_only_mention_real_commands_and_flags(self):
         import glob
