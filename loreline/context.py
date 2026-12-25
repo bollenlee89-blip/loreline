@@ -1,6 +1,6 @@
 """Find stale references in agent context files (AGENTS.md, CLAUDE.md, Cursor rules…).
 
-A path that no longer exists, or an `npm run`/`make` target that was removed, is reported
+A path that no longer exists, or an `npm run`/`make`/`just` target that was removed, is reported
 together with the commit that deleted or renamed it, so you know what changed and when.
 Pure git: no index, no network, no LLM.
 """
@@ -24,6 +24,9 @@ FILE_EXT = re.compile(r"\.(?:py|pyi|js|jsx|mjs|cjs|ts|tsx|go|rs|rb|java|kt|swift
                       r"proto|graphql|tf|gradle|xml|csv|ipynb|dockerfile)$", re.I)
 SCRIPT_RE = re.compile(r"\b(?:(?:npm|pnpm|yarn|bun)\s+run|pnpm|yarn)\s+([A-Za-z0-9][\w:.-]*)")
 MAKE_RE = re.compile(r"\bmake\s+(?:-\S+\s+)*([A-Za-z0-9][\w.-]*)")
+JUST_RE = re.compile(r"\bjust\s+(?:-\S+\s+)*([A-Za-z0-9][\w-]*)")
+KIND_TEXT = {"path": "no longer exists", "script": "is not a script in package.json",
+             "make": "is not a Makefile target", "just": "is not a justfile recipe"}
 PM_BUILTINS = {"install", "i", "add", "remove", "rm", "up", "upgrade", "update", "dlx", "exec", "why", "init", "create",
                "run", "link", "unlink", "publish", "pack", "outdated", "audit", "list", "ls", "info", "config", "set",
                "global", "workspace", "workspaces", "import", "store", "cache", "env", "patch", "rebuild", "prune",
@@ -40,7 +43,7 @@ class Finding:
     file: str
     line: int
     ref: str
-    kind: str                 # "path", "script" or "make"
+    kind: str                 # "path", "script", "make" or "just"
     commit: str | None = None
     date: str | None = None
     author: str | None = None
@@ -96,6 +99,8 @@ def extract_refs(text: str) -> list[tuple[int, str, str]]:
                     refs.append((n, "script", m.group(1)))
             for m in MAKE_RE.finditer(span):
                 refs.append((n, "make", m.group(1)))
+            for m in JUST_RE.finditer(span):
+                refs.append((n, "just", m.group(1)))
             tokens = span.split() if fenced or " " in span.strip() else [span]
             for tok in tokens:
                 tok = _clean(tok.strip("'\""))
@@ -210,6 +215,22 @@ def _make_targets(root: str, ctx_dir: str) -> tuple[str | None, set[str]]:
     return None, set()
 
 
+def _just_recipes(root: str, ctx_dir: str) -> tuple[str | None, set[str]]:
+    for d in [ctx_dir, ""] if ctx_dir else [""]:
+        for name in ("justfile", "Justfile", ".justfile"):
+            jf = os.path.join(d, name) if d else name
+            try:
+                text = gitutil.read_file(root, jf)
+            except OSError:
+                continue
+            if re.search(r"^\s*(?:import|mod)\b", text, re.M):
+                return None, set()  # recipes from other files: can't know them all, so don't guess
+            recipes = set(re.findall(r"^@?([A-Za-z0-9][\w-]*)(?:\s[^:=\n]*)?:(?!=)", text, re.M))
+            recipes.update(a for a in re.findall(r"^alias\s+([\w-]+)\s*:=", text, re.M))
+            return jf, recipes
+    return None, set()
+
+
 def check(root: str, paths: list[str] | None = None) -> list[Finding]:
     files = gitutil.ls_files(root)
     tree = _Tree(root, files)
@@ -224,6 +245,7 @@ def check(root: str, paths: list[str] | None = None) -> list[Finding]:
         ctx_dir = os.path.dirname(cf)
         pkg, scripts = _scripts(root, ctx_dir)
         mk, make_targets = _make_targets(root, ctx_dir)
+        jf, recipes = _just_recipes(root, ctx_dir)
         for line, kind, ref in extract_refs(text):
             if kind == "path":
                 if tree.exists(ref) or (ctx_dir and tree.exists(os.path.join(ctx_dir, ref))):
@@ -236,6 +258,10 @@ def check(root: str, paths: list[str] | None = None) -> list[Finding]:
                 if not pkg or ref in scripts:
                     continue
                 info = _commit_info(root, ["-S", f'"{ref}":', "--", pkg])
+            elif kind == "just":
+                if not jf or ref in recipes:
+                    continue
+                info = _commit_info(root, ["-G", rf"^@?{re.escape(ref)}\b[^:=]*:", "--", jf])
             else:
                 if not mk or ref in make_targets:
                     continue
@@ -254,8 +280,7 @@ def render_text(findings: list[Finding], checked: list[str]) -> str:
         return f"✓ {len(checked)} context file(s) checked, no stale references: {names}"
     out = []
     for f in findings:
-        what = {"path": "no longer exists", "script": "is not a script in package.json",
-                "make": "is not a Makefile target"}[f.kind]
+        what = KIND_TEXT[f.kind]
         out.append(f"{f.file}:{f.line}  `{f.ref}` {what}")
         if f.commit:
             pr = f" (PR #{f.pr})" if f.pr and f"#{f.pr}" not in (f.subject or "") else ""
@@ -274,8 +299,7 @@ def to_github(findings: list[Finding]) -> str:
 
     out = []
     for f in findings:
-        what = {"path": "no longer exists", "script": "is not a script in package.json",
-                "make": "is not a Makefile target"}[f.kind]
+        what = KIND_TEXT[f.kind]
         msg = f"`{f.ref}` {what}"
         if f.commit:
             msg += f" ({'renamed' if f.renamed_to else 'removed'} in {f.commit[:8]}: {f.subject})"
