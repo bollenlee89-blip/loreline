@@ -39,8 +39,8 @@ TOOLS = [
     {
         "name": "loreline_context",
         "description": "Check this repository's agent instruction files (AGENTS.md, CLAUDE.md, Cursor rules, Copilot "
-                       "instructions) for paths, npm scripts and make targets that no longer exist, and name the "
-                       "commit that removed or renamed each one. Use it before trusting a path or command they give.",
+                       "instructions) for paths, npm scripts, make targets and just recipes that no longer exist, and "
+                       "name the commit that removed or renamed each one. Use it before trusting a path or command they give.",
         "inputSchema": {"type": "object", "properties": {"files": {
             "type": "array", "items": {"type": "string"},
             "description": "Repo-relative context files to check (optional; default: all found)"}}},
@@ -79,6 +79,23 @@ def _why_target(root: str, args: dict) -> tuple[str, int | None, str | None]:
     return path, line, symbol
 
 
+def _context_files(root: str, files) -> list[str]:
+    """loreline_context's `files`, checked: a single name is accepted as a list of one, and a file
+    that is missing or outside the repo is an error rather than a silent "no stale references"."""
+    if isinstance(files, str):
+        files = [files]
+    if not isinstance(files, list) or not all(isinstance(f, str) and f.strip() for f in files):
+        raise ValueError("'files' must be a list of repo-relative file paths")
+    real_root, out = os.path.realpath(root), []
+    for f in files:
+        full = os.path.realpath(os.path.join(root, f))
+        rel = os.path.relpath(full, real_root).replace(os.sep, "/")
+        if rel.startswith("../") or not os.path.isfile(full):
+            raise ValueError(f"{f} is not a file in this repository")
+        out.append(rel)
+    return out
+
+
 def handle(repo, explainer: Explainer, msg: dict):
     method, id_ = msg.get("method"), msg.get("id")
     if method == "initialize":
@@ -101,12 +118,17 @@ def handle(repo, explainer: Explainer, msg: dict):
                 narrative = explainer.narrate(ev)
                 text = (f"{narrative}\n\n---\nEVIDENCE\n" if narrative else "") + explainer.evidence_text(ev)
             elif name == "loreline_ask":
-                res = explainer.ask(args["question"])
+                question = args.get("question")
+                if not isinstance(question, str) or not question.strip():
+                    raise ValueError("loreline_ask needs a 'question' argument")
+                res = explainer.ask(question)
                 text = (res["answer"] + "\n\n---\n" if res["answer"] else "") + to_json(res["sources"])
             elif name == "loreline_context":
                 from . import context
                 from .gitutil import ls_files
-                files = args.get("files") or context.context_files(repo.root, ls_files(repo.root))
+                files = args.get("files")
+                files = (_context_files(repo.root, files) if files
+                         else context.context_files(repo.root, ls_files(repo.root)))
                 text = context.render_text(context.check(repo.root, files), files)
             else:
                 return _error(id_, -32602, f"unknown tool {name}")
