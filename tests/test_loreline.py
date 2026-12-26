@@ -270,6 +270,23 @@ class TestMCPAndServer(RepoTestCase):
         self.assertEqual(why({}), (True, "error: loreline_why needs a 'path' argument (a repo-relative file path)"))
         self.assertEqual(why({"path": "app/upload.py", "line": "two"}), (True, "error: 'line' must be a line number, got 'two'"))
 
+    def test_mcp_checks_context_and_ask_arguments(self):
+        ex = Explainer(self.repo)
+
+        def call(name, args):
+            res = handle(self.repo, ex, {"jsonrpc": "2.0", "id": 10, "method": "tools/call",
+                                         "params": {"name": name, "arguments": args}})["result"]
+            return res.get("isError", False), res["content"][0]["text"]
+
+        err, text = call("loreline_context", {"files": "app/upload.py"})  # one name, not a list
+        self.assertFalse(err, text)
+        self.assertIn("1 context file(s) checked", text)
+        self.assertEqual(call("loreline_context", {"files": ["nope.md"]}),
+                         (True, "error: nope.md is not a file in this repository"))
+        self.assertEqual(call("loreline_context", {"files": ["../outside.md"]}),
+                         (True, "error: ../outside.md is not a file in this repository"))
+        self.assertEqual(call("loreline_ask", {}), (True, "error: loreline_ask needs a 'question' argument"))
+
     def test_http_api(self):
         httpd = HTTPServer(("127.0.0.1", 0), make_handler(self.repo))
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
