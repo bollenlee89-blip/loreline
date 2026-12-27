@@ -476,6 +476,13 @@ class TestLLM(unittest.TestCase):
         self.assertEqual(compat("localhost:8080/"), "http://localhost:8080/v1")
         self.assertEqual(compat("http://localhost:1234/v1"), "http://localhost:1234/v1")
         self.assertEqual(compat("https://openrouter.ai/api/v1"), "https://openrouter.ai/api/v1")
+        self.assertEqual(compat("https://api.groq.com/openai/v1/chat/completions"), "https://api.groq.com/openai/v1")
+        self.assertEqual(compat("localhost:1234/v1/chat/completions/"), "http://localhost:1234/v1")
+        claude = lambda url: llm_mod.Anthropic("", url, "k", 0, 1).base_url  # noqa: E731
+        self.assertEqual(claude(""), "https://api.anthropic.com")
+        self.assertEqual(claude("https://api.anthropic.com/v1"), "https://api.anthropic.com")
+        self.assertEqual(claude("https://api.anthropic.com/v1/messages"), "https://api.anthropic.com")
+        self.assertEqual(claude("https://gateway.example.com/anthropic"), "https://gateway.example.com/anthropic")
 
     def test_bad_responses_become_llm_errors(self):
         replies = iter([b"<html>Sign in</html>", b'{"error": "model \'llama9\' not found"}',
