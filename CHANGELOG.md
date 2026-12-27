@@ -8,6 +8,7 @@
 - `loreline context <file>` reads a relative name from the repo given with `-C`, and a missing file or one outside the repo is an error (exit 2) instead of a silent pass
 - The MCP server has a third tool, `loreline_context`, so agents can check their own instruction files for stale paths and commands
 - `llm.base_url` is forgiving: a bare `host:port` for an OpenAI-compatible server gets `/v1` added, and Ollama's `…:11434/v1` URL works with `provider = ollama`
+- `llm.base_url` can also be the full endpoint URL from a provider's docs (`…/v1/chat/completions`, or `…/v1/messages` for Anthropic) instead of failing with a doubled path
 - A provider that answers with a web page or an `{"error": …}` body (wrong `llm.base_url`, a missing Ollama model, a login proxy) now gets a clear error instead of a crash
 - Web UI: the tracked-file list is turned into a lookup set once instead of on every click, which keeps big repos snappy; files committed while it runs still show up
 - Web UI: a bad `line` or `limit` value is a 400 and a tracked file deleted from the working tree is a 404, instead of a 500 error
