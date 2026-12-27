@@ -117,6 +117,8 @@ class OpenAICompat(LLM):
         self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         if not self.base_url.startswith("http"):
             self.base_url = "http://" + self.base_url
+        # The full endpoint URL is often pasted from a provider's docs; loreline adds that part itself.
+        self.base_url = re.sub(r"/chat/completions$", "", self.base_url)
         if not urllib.parse.urlsplit(self.base_url).path:
             # A bare host:port (LM Studio, llama.cpp, vLLM, Ollama): they all serve the API under /v1.
             self.base_url += "/v1"
@@ -146,6 +148,9 @@ class Anthropic(LLM):
 
     def __init__(self, model: str, base_url: str, api_key: str, temperature: float, timeout: float):
         self.base_url = (base_url or os.environ.get("ANTHROPIC_BASE_URL") or "https://api.anthropic.com").rstrip("/")
+        if not self.base_url.startswith("http"):
+            self.base_url = "http://" + self.base_url
+        self.base_url = re.sub(r"/v1(?:/messages)?$", "", self.base_url)  # loreline adds /v1/messages
         self.api_key = api_key or os.environ.get("ANTHROPIC_API_KEY", "")
         self.model = model or "claude-sonnet-5-5"
         self.temperature = temperature
