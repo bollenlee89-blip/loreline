@@ -86,6 +86,14 @@ class TestParsing(unittest.TestCase):
             self.assertEqual(cli.parse_target("https://github.com/o/r/blob/feature/retry/app/y.py#L3"), ("app/y.py", 3, None))
         finally:
             os.chdir(here)
+        # With -C the repo is not the working directory: the branch is still told apart from the path.
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, True)
+        os.makedirs(os.path.join(repo, "app"))
+        open(os.path.join(repo, "app", "z.py"), "w").close()
+        self.assertEqual(cli.parse_target("https://github.com/o/r/blob/feature/retry/app/z.py#L3", repo),
+                         ("app/z.py", 3, None))
+        self.assertEqual(cli.parse_target("app/z.py", repo), ("app/z.py", None, None))
 
     def test_linked_issues(self):
         self.assertEqual(linked_issues("Fixes #3, closes #7 and refs #3"), [3, 7])
