@@ -70,12 +70,7 @@ def _why_target(root: str, args: dict) -> tuple[str, int | None, str | None]:
         line = int(line)
     if line is None and symbol is None and not os.path.exists(os.path.join(root, path)):
         from .cli import parse_target
-        cwd = os.getcwd()
-        os.chdir(root)  # parse_target resolves paths against the working directory
-        try:
-            path, line, symbol = parse_target(path)
-        finally:
-            os.chdir(cwd)
+        path, line, symbol = parse_target(path, root)
     return path, line, symbol
 
 

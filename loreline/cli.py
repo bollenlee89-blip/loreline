@@ -17,23 +17,27 @@ WEB_URL_RE = re.compile(r"^https?://[^/]+/(?:[^/]+/)+?(?:-/)?(?:blob|src/(?:bran
 ANCHOR_RE = re.compile(r"^(?P<path>[^#]+)#L(?P<line>\d+)(?:-L?\d+)?$")
 
 
-def parse_target(target: str) -> tuple[str, int | None, str | None]:
+def parse_target(target: str, root: str | None = None) -> tuple[str, int | None, str | None]:
     """`file.py:42` → line 42, `file.py:parse_args` → symbol, `file.py` → whole file.
 
     Also accepts `file.py#L42` and links copied from GitHub/GitLab/Gitea (`.../blob/main/file.py#L42-L50`).
+    A path counts as existing in the current directory or, with `root`, in that repo (`-C`).
     """
+    def exists(p: str) -> bool:
+        return os.path.exists(p) or bool(root and os.path.exists(os.path.join(root, p)))
+
     web = WEB_URL_RE.match(target)
     if web:
         anchor = target.partition("#")[2]
         path = urllib.parse.unquote(web.group("path"))
         # A branch name with slashes (feature/x) leaks into the path: drop leading parts until it exists.
         parts = path.split("/")
-        path = next(("/".join(parts[i:]) for i in range(len(parts)) if os.path.exists("/".join(parts[i:]))), path)
+        path = next(("/".join(parts[i:]) for i in range(len(parts)) if exists("/".join(parts[i:]))), path)
         target = path + ("#" + anchor if anchor else "")
     m = ANCHOR_RE.match(target)
     if m:
         return m.group("path"), int(m.group("line")), None
-    if os.path.exists(target):
+    if exists(target):
         return target, None, None
     m = TARGET_RE.match(target)
     if not m or not m.group("rest"):
@@ -86,7 +90,7 @@ def cmd_index(args) -> int:
 def cmd_why(args) -> int:
     repo = _repo(args)
     _fresh(repo)
-    path, line, symbol = parse_target(args.target)
+    path, line, symbol = parse_target(args.target, repo.root)
     if args.line:
         line = args.line
     ex = Explainer(repo)
