@@ -234,7 +234,11 @@ def cmd_config(args) -> int:
         print("usage: loreline config set <key> <value> [--global]", file=sys.stderr)
         return 2
     path = config_mod.global_path() if args.global_ else config_mod.local_path(repo.data_dir)
-    config_mod.set_value(path, args.key, args.value)
+    try:
+        config_mod.set_value(path, args.key, args.value)
+    except ValueError as exc:
+        print(f"loreline: {exc}", file=sys.stderr)
+        return 2
     print(f"set {args.key} in {path}")
     return 0
 

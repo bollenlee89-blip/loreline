@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from typing import Any
 
 DEFAULTS: dict[str, Any] = {
@@ -58,12 +59,34 @@ def local_path(data_dir: str) -> str:
     return os.path.join(data_dir, "config.json")
 
 
-def _load(path: str) -> dict:
+_WARNED: set[str] = set()
+
+
+def _warn(msg: str) -> None:
+    if msg not in _WARNED:  # config is read more than once per run: say it once
+        _WARNED.add(msg)
+        print(f"loreline: ignoring {msg}", file=sys.stderr)
+
+
+def _load(path: str, strict: bool = False) -> dict:
+    """Read a config file. A missing file is empty; a broken one is reported, not silently ignored."""
     try:
         with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
+            data = json.load(fh)
+    except OSError:
         return {}
+    except ValueError as exc:
+        msg = f"{path} is not valid JSON ({exc}); fix or delete it"
+        if strict:
+            raise ValueError(msg) from exc
+        _warn(msg)
+        return {}
+    if not isinstance(data, dict):
+        if strict:
+            raise ValueError(f"{path} must hold a JSON object; fix or delete it")
+        _warn(f"{path}: it must hold a JSON object")
+        return {}
+    return data
 
 
 def load(data_dir: str | None) -> dict:
@@ -77,11 +100,13 @@ def load(data_dir: str | None) -> dict:
 
 
 def set_value(path: str, dotted: str, value: str) -> None:
-    data = _load(path)
+    data = _load(path, strict=True)  # rewriting a broken file would throw away everything else in it
     keys = dotted.split(".")
     cur = data
     for k in keys[:-1]:
         cur = cur.setdefault(k, {})
+        if not isinstance(cur, dict):
+            raise ValueError(f"{k} in {path} is not a section, so {dotted} can't be set")
     parsed: Any = value
     if value.lower() in ("true", "false"):
         parsed = value.lower() == "true"
