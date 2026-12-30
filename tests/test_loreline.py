@@ -645,6 +645,28 @@ class TestContextJust(unittest.TestCase):
         self.assertIn("`lint` is not a justfile recipe", context.render_text(found, ["CLAUDE.md"]))
 
 
+class TestConfig(unittest.TestCase):
+    def test_set_does_not_overwrite_a_broken_file(self):
+        from loreline import config
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        path = os.path.join(d, "config.json")
+        config.set_value(path, "llm.model", "qwen3")
+        config.set_value(path, "llm.provider", "ollama")
+        self.assertEqual(json.load(open(path)), {"llm": {"model": "qwen3", "provider": "ollama"}})
+        broken = '{"llm": {"provider": "openai", "api_key": "sk-1",}}'  # trailing comma
+        with open(path, "w") as fh:
+            fh.write(broken)
+        with self.assertRaises(ValueError) as cm:
+            config.set_value(path, "llm.model", "gpt-4o")
+        self.assertIn("not valid JSON", str(cm.exception))
+        self.assertEqual(open(path).read(), broken)  # untouched
+        with open(path, "w") as fh:
+            json.dump({"llm": "openai"}, fh)
+        with self.assertRaises(ValueError):
+            config.set_value(path, "llm.model", "gpt-4o")
+
+
 class TestDocs(unittest.TestCase):
     def test_readmes_only_mention_real_commands_and_flags(self):
         import glob
