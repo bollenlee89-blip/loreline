@@ -1,0 +1,31 @@
+name: loreline context
+description: Find stale paths and commands in AGENTS.md, CLAUDE.md and Cursor rules, and name the commit that broke each one
+author: bollenlee89-blip
+branding:
+  icon: book-open
+  color: purple
+inputs:
+  files:
+    description: Context files to check, separated by spaces. By default every AGENTS.md, CLAUDE.md, Cursor rules and Copilot instructions file in the repository.
+    required: false
+    default: ""
+  fail-on-findings:
+    description: Fail the job when a stale reference is found ("true" or "false").
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Check agent instructions with loreline
+      shell: bash
+      env:
+        FILES: ${{ inputs.files }}
+        FAIL: ${{ inputs.fail-on-findings }}
+      run: |
+        venv="$RUNNER_TEMP/loreline-venv"
+        python3 -m venv "$venv"
+        "$venv/bin/pip" install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
+        args=(--github)
+        [ "$FAIL" = "true" ] || args+=(--exit-zero)
+        # shellcheck disable=SC2086  # FILES is a space-separated list
+        "$venv/bin/loreline" context "${args[@]}" $FILES

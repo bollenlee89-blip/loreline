@@ -149,6 +149,26 @@ claude mcp add loreline -- loreline mcp
 
 For Cursor, Windsurf or another MCP client, add a server with command `loreline` and args `["mcp"]`. Agents get three tools: `loreline_why`, `loreline_ask` and `loreline_context`.
 
+### Check agent instructions in CI
+
+Add this workflow to warn on every pull request that leaves AGENTS.md, CLAUDE.md or Cursor rules pointing at paths and commands that no longer exist:
+
+```yaml
+# .github/workflows/agent-context.yml
+name: Agent context
+on: [pull_request]
+jobs:
+  context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history, so each finding names the commit that broke it
+      - uses: bollenlee89-blip/loreline@main
+```
+
+Each stale reference shows up as a warning on the line of the file, with the commit that removed or renamed what it points to. Set `fail-on-findings: false` under `with:` to only warn, or `files:` to check particular files.
+
 ## Commands
 
 | Command | What it does |

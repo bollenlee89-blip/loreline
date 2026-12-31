@@ -8,6 +8,7 @@
 - `loreline context <file>` reads a relative name from the repo given with `-C`, and a missing file or one outside the repo is an error (exit 2) instead of a silent pass
 - The MCP server has a third tool, `loreline_context`, so agents can check their own instruction files for stale paths and commands
 - `llm.base_url` is forgiving: a bare `host:port` for an OpenAI-compatible server gets `/v1` added, and Ollama's `…:11434/v1` URL works with `provider = ollama`
+- GitHub Action: `uses: bollenlee89-blip/loreline@main` runs `loreline context` on pull requests and puts each stale reference in AGENTS.md, CLAUDE.md or Cursor rules on the line where it is, with the commit that broke it
 - `loreline config set` no longer overwrites a config file it can't parse (losing the other settings in it); it says what's wrong instead, and a broken config file is reported rather than silently ignored
 - `loreline -C <repo> why <link>` finds the file in a GitHub link whose branch has a slash (`feature/x`) even when run from outside the repo
 - `llm.base_url` can also be the full endpoint URL from a provider's docs (`…/v1/chat/completions`, or `…/v1/messages` for Anthropic) instead of failing with a doubled path
