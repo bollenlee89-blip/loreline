@@ -28,6 +28,15 @@ jobs:
       - run: pip install -e .
       - run: python -m unittest discover -s tests -v
       - run: loreline --version && loreline init --no-hooks && loreline why README.md:1 --no-llm
+  action:
+    # The repo's own GitHub Action (action.yml): install it from this checkout and run it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./
   macos:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
