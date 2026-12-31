@@ -21,6 +21,12 @@ classifiers = [
 ]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/bollenlee89-blip/loreline"
+Repository = "https://github.com/bollenlee89-blip/loreline"
+Issues = "https://github.com/bollenlee89-blip/loreline/issues"
+Changelog = "https://github.com/bollenlee89-blip/loreline/blob/main/CHANGELOG.md"
+
 [project.scripts]
 loreline = "loreline.cli:main"
 git-why = "loreline.cli:git_why"
