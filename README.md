@@ -10,6 +10,7 @@ A local-first agent that turns any git repository into a living knowledge base.<
 Point it at any line, and it tells you the decision, the pull request, the discussion and the people behind it.
 
 [![CI](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml/badge.svg)](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/loreline)](https://pypi.org/project/loreline/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -41,7 +42,7 @@ CLAUDE.md:14  `lint` is not a script in package.json
 No index, no LLM and no setup: it's pure git and takes about a second. Try it on your repo without installing anything:
 
 ```bash
-pipx run --spec git+https://github.com/bollenlee89-blip/loreline loreline context
+pipx run loreline context
 ```
 
 Or [add it to CI](#check-agent-instructions-in-ci) so every pull request gets an inline warning.
@@ -112,9 +113,11 @@ This is real output from requests at commit `3c7baaa`, with PR details pulled fr
 One command, using whichever tool you already have:
 
 ```bash
-pipx install git+https://github.com/bollenlee89-blip/loreline
+pipx install loreline
 # or
-uv tool install git+https://github.com/bollenlee89-blip/loreline
+uv tool install loreline
+# or
+pip install loreline
 # or
 curl -fsSL https://raw.githubusercontent.com/bollenlee89-blip/loreline/main/install.sh | sh
 ```
