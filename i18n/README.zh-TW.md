@@ -9,6 +9,7 @@
 一個本機優先的智慧代理，把任何 git 儲存庫變成持續更新的知識庫。<br>指向任意一行程式碼，它就能告訴你背後的決策、拉取請求（PR）、討論與相關的人。
 
 [![CI](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml/badge.svg)](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/loreline)](https://pypi.org/project/loreline/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -87,9 +88,11 @@ often changes with: src/requests/models.py, src/requests/utils.py, src/requests/
 一行指令，用你已經有的工具即可：
 
 ```bash
-pipx install git+https://github.com/bollenlee89-blip/loreline
+pipx install loreline
 # or
-uv tool install git+https://github.com/bollenlee89-blip/loreline
+uv tool install loreline
+# or
+pip install loreline
 # or
 curl -fsSL https://raw.githubusercontent.com/bollenlee89-blip/loreline/main/install.sh | sh
 ```

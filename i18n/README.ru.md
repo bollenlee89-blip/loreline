@@ -9,6 +9,7 @@
 Local-first агент, который превращает любой git-репозиторий в живую базу знаний.<br>Укажите на любую строку, и он расскажет о решении, пул-реквесте, обсуждении и людях, которые за ней стоят.
 
 [![CI](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml/badge.svg)](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/loreline)](https://pypi.org/project/loreline/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -87,9 +88,11 @@ often changes with: src/requests/models.py, src/requests/utils.py, src/requests/
 Одна команда, тем инструментом, который у вас уже есть:
 
 ```bash
-pipx install git+https://github.com/bollenlee89-blip/loreline
+pipx install loreline
 # or
-uv tool install git+https://github.com/bollenlee89-blip/loreline
+uv tool install loreline
+# or
+pip install loreline
 # or
 curl -fsSL https://raw.githubusercontent.com/bollenlee89-blip/loreline/main/install.sh | sh
 ```

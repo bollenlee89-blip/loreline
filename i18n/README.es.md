@@ -9,6 +9,7 @@
 Un agente local-first que convierte cualquier repositorio git en una base de conocimiento viva.<br>Señala cualquier línea y te cuenta la decisión, el pull request, la discusión y las personas detrás de ella.
 
 [![CI](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml/badge.svg)](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/loreline)](https://pypi.org/project/loreline/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -87,9 +88,11 @@ Es la salida real de requests en el commit `3c7baaa`, con los detalles del PR ob
 Un solo comando, con la herramienta que ya tengas:
 
 ```bash
-pipx install git+https://github.com/bollenlee89-blip/loreline
+pipx install loreline
 # or
-uv tool install git+https://github.com/bollenlee89-blip/loreline
+uv tool install loreline
+# or
+pip install loreline
 # or
 curl -fsSL https://raw.githubusercontent.com/bollenlee89-blip/loreline/main/install.sh | sh
 ```

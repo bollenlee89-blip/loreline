@@ -9,6 +9,7 @@
 어떤 git 저장소든 항상 최신 상태의 지식 베이스로 바꿔 주는 로컬 우선 에이전트입니다.<br>코드 한 줄을 가리키면, 그 뒤에 있는 결정, 풀 리퀘스트, 논의, 관련된 사람을 알려줍니다.
 
 [![CI](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml/badge.svg)](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/loreline)](https://pypi.org/project/loreline/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -87,9 +88,11 @@ often changes with: src/requests/models.py, src/requests/utils.py, src/requests/
 이미 가진 도구로 명령 하나면 됩니다:
 
 ```bash
-pipx install git+https://github.com/bollenlee89-blip/loreline
+pipx install loreline
 # or
-uv tool install git+https://github.com/bollenlee89-blip/loreline
+uv tool install loreline
+# or
+pip install loreline
 # or
 curl -fsSL https://raw.githubusercontent.com/bollenlee89-blip/loreline/main/install.sh | sh
 ```

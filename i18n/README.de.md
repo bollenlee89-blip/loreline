@@ -9,6 +9,7 @@
 Ein Local-first-Agent, der jedes git-Repository in eine lebendige Wissensdatenbank verwandelt.<br>Zeig auf eine beliebige Zeile, und er nennt dir die Entscheidung, den Pull Request, die Diskussion und die Menschen dahinter.
 
 [![CI](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml/badge.svg)](https://github.com/bollenlee89-blip/loreline/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/loreline)](https://pypi.org/project/loreline/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -87,9 +88,11 @@ Das ist echte Ausgabe von requests auf Commit `3c7baaa`, mit PR-Details von GitH
 Ein Befehl, mit dem Tool, das du schon hast:
 
 ```bash
-pipx install git+https://github.com/bollenlee89-blip/loreline
+pipx install loreline
 # or
-uv tool install git+https://github.com/bollenlee89-blip/loreline
+uv tool install loreline
+# or
+pip install loreline
 # or
 curl -fsSL https://raw.githubusercontent.com/bollenlee89-blip/loreline/main/install.sh | sh
 ```
