@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - New `loreline context`: finds paths, `npm run` scripts and `make` targets in AGENTS.md, CLAUDE.md, `.cursorrules`, `.cursor/rules` and Copilot instructions that no longer exist, and names the commit and PR that removed or renamed each one (with the new name). Pure git, about a second on a 6,700-commit repo; exits 1 on findings for CI
 - MCP: `loreline_context` accepts a single file name, and reports a missing file or one outside the repo instead of calling it clean; `loreline_ask` without a question says so

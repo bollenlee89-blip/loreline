@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "loreline"
-version = "0.1.0"
+version = "0.2.0"
 description = "git blame tells you who. loreline tells you why. A local-first agent that turns any repo into a living knowledge base."
 readme = "README.md"
 requires-python = ">=3.9"

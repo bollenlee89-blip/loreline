@@ -23,6 +23,29 @@ Point it at any line, and it tells you the decision, the pull request, the discu
 
 ---
 
+## Keep CLAUDE.md and AGENTS.md honest
+
+Coding agents follow CLAUDE.md, AGENTS.md and Cursor rules to the letter, and those files go stale quietly: a folder gets renamed, an `npm run` script is dropped, and the agent keeps reaching for them. `loreline context` finds every such reference and tells you which commit broke it:
+
+```text
+$ loreline context
+CLAUDE.md:12  `src/old.py` no longer exists
+    renamed in 78467e96 2026-12-31 Dana: Rename old.py, drop lint
+    now `src/new.py`
+CLAUDE.md:14  `lint` is not a script in package.json
+    removed in 78467e96 2026-12-31 Dana: Rename old.py, drop lint
+
+2 stale reference(s) in 1 of 1 context file(s).
+```
+
+No index, no LLM and no setup: it's pure git and takes about a second. Try it on your repo without installing anything:
+
+```bash
+pipx run --spec git+https://github.com/bollenlee89-blip/loreline loreline context
+```
+
+Or [add it to CI](#check-agent-instructions-in-ci) so every pull request gets an inline warning.
+
 ## Why?
 
 Every codebase is full of lines that look wrong but are there for a reason: a `sleep(0.3)`, a retry count of 3, a weird special case for one customer. The reason lives in a PR description from 2021, a review comment, a Slack thread, or someone's head. When nobody can find it, people either leave the code alone forever or "clean it up" and reintroduce the bug.
